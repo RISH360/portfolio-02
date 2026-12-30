@@ -966,18 +966,159 @@ class Battlestation3DScene {
     shelfLed.position.set(-8.2, 5.72, -4.04);
     this.roomGroup.add(shelfLed);
 
-    // 3 Collectible Toys on Shelf (Funko-style geometric designer figures)
-    for (let i = 0; i < 3; i++) {
-      const toyGeo = new THREE.BoxGeometry(0.5, 0.75, 0.4);
-      const toyMat = new THREE.MeshStandardMaterial({
-        color: i === 0 ? 0x06b6d4 : i === 1 ? 0xa855f7 : 0xec4899,
-        roughness: 0.3
+    // 3 Framed Certificates on Left Wall above Floating Shelf
+    const certSpecs = [
+      {
+        x: -9.45,
+        title: "ML & ARTIFICIAL INTELLIGENCE",
+        issuer: "ACUTRO TECHNOLOGIES",
+        year: "2024",
+        detail: "Predictive Modeling & Intelligent Systems",
+        accent: "#06b6d4"
+      },
+      {
+        x: -8.15,
+        title: "B.E. COMPUTER SCIENCE",
+        issuer: "ANNA UNIVERSITY",
+        year: "2020 - 2024",
+        detail: "First Class Honors • Engineering",
+        accent: "#f59e0b"
+      },
+      {
+        x: -6.85,
+        title: "INT'L MATHS OLYMPIAD",
+        issuer: "AUSTRALIA • INDIA • ALOHA",
+        year: "2010 - 2013",
+        detail: "Educational Assessment & IkenScientifica",
+        accent: "#ec4899"
+      }
+    ];
+
+    const certFrameMat = new THREE.MeshStandardMaterial({
+      color: 0x1e1b24,
+      roughness: 0.28,
+      metalness: 0.85
+    });
+    const certGoldTrimMat = new THREE.MeshStandardMaterial({
+      color: 0xd4af37,
+      roughness: 0.25,
+      metalness: 0.9
+    });
+
+    certSpecs.forEach(c => {
+      const certGroup = new THREE.Group();
+      certGroup.position.set(c.x, 6.72, -4.91);
+
+      // Outer Frame
+      const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(1.16, 1.48, 0.06), certFrameMat);
+      outerFrame.castShadow = true;
+      certGroup.add(outerFrame);
+
+      // Inner Gold Bevel
+      const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(1.06, 1.38, 0.065), certGoldTrimMat);
+      certGroup.add(goldTrim);
+
+      // Certificate Canvas Face
+      const cTex = this.createCertificateTexture(c.title, c.issuer, c.year, c.detail, c.accent);
+      const faceGeo = new THREE.PlaneGeometry(0.98, 1.30);
+      const faceMat = new THREE.MeshStandardMaterial({
+        map: cTex,
+        roughness: 0.32,
+        metalness: 0.05
       });
-      const toy = new THREE.Mesh(toyGeo, toyMat);
-      toy.position.set(-9.2 + (i * 0.9), 6.25, -4.5);
-      toy.castShadow = true;
-      this.roomGroup.add(toy);
-    }
+      const faceMesh = new THREE.Mesh(faceGeo, faceMat);
+      faceMesh.position.z = 0.036;
+      faceMesh.userData = { type: "poster", id: "cert", title: c.title };
+      certGroup.add(faceMesh);
+
+      this.roomGroup.add(certGroup);
+      this.posters.push(faceMesh);
+    });
+  }
+
+  createCertificateTexture(title, issuer, year, detail, accentHex) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 680;
+    const ctx = canvas.getContext("2d");
+
+    // Warm ivory/cream parchment background
+    const bg = ctx.createLinearGradient(0, 0, 0, 680);
+    bg.addColorStop(0, "#fdfbf7");
+    bg.addColorStop(1, "#f3ede0");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 680);
+
+    // Ornate double certificate border
+    ctx.strokeStyle = "#b8860b";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(22, 22, 468, 636);
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(34, 34, 444, 612);
+
+    // Header
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#b8860b";
+    ctx.font = "700 18px 'JetBrains Mono', monospace";
+    ctx.fillText("CERTIFICATE OF ACHIEVEMENT", 256, 92);
+
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(156, 110, 200, 3);
+
+    // Presented to
+    ctx.fillStyle = "#64748b";
+    ctx.font = "600 15px 'Outfit', sans-serif";
+    ctx.fillText("PROUDLY PRESENTED TO", 256, 165);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "900 34px 'Syne', sans-serif";
+    ctx.fillText("MOHAMED RISHAN", 256, 212);
+
+    // Certificate Title
+    ctx.fillStyle = "#334155";
+    ctx.font = "600 14px 'Outfit', sans-serif";
+    ctx.fillText("FOR EXCELLENCE IN", 256, 270);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "800 22px 'Syne', sans-serif";
+    ctx.fillText(title, 256, 312);
+
+    // Issuer & Detail
+    ctx.fillStyle = accentHex;
+    ctx.font = "800 18px 'JetBrains Mono', monospace";
+    ctx.fillText(issuer, 256, 372);
+
+    ctx.fillStyle = "#475569";
+    ctx.font = "500 15px 'Outfit', sans-serif";
+    ctx.fillText(detail, 256, 412);
+
+    // Gold Seal Emblem
+    ctx.beginPath();
+    ctx.arc(256, 515, 42, 0, Math.PI * 2);
+    ctx.fillStyle = "#d4af37";
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#926c15";
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 14px 'JetBrains Mono', monospace";
+    ctx.fillText(year, 256, 520);
+
+    // Signature line
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(156, 605);
+    ctx.lineTo(356, 605);
+    ctx.stroke();
+
+    ctx.fillStyle = "#64748b";
+    ctx.font = "600 12px 'JetBrains Mono', monospace";
+    ctx.fillText("VERIFIED CREDENTIAL", 256, 625);
+
+    return new THREE.CanvasTexture(canvas);
   }
 
   // ==========================================================================
