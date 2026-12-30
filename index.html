@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MOHAMED RISHAN // Graphic Designer, UI/UX & Motion Graphics 3D Battlestation</title>
+  <meta name="description" content="Mohamed Rishan — Graphic Designer, UI/UX Specialist & Motion Artist. 3D WebGL Battlestation Studio showcasing mobile UI, web experiences, Adobe designs, and motion graphics.">
+  
+  <!-- Modern Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Outfit:wght@300;400;500;600;700;800;900&family=Syne:wght@600;700;800;900&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-purple">
+
+  <!-- Ambient Light & Fog Overlays -->
+  <div class="ambient-light-fx" id="ambientLight"></div>
+  <div class="vignette-fx"></div>
+  <div class="scanlines-fx"></div>
+
+  <!-- Top Gamer Battlestation HUD Header -->
+  <header class="hud-header">
+    <div class="hud-brand">
+      <div class="status-indicator live"></div>
+      <div class="brand-text">
+        <span class="brand-callsign">STUDIO_RIG // MOHAMED RISHAN</span>
+        <span class="brand-sub">GRAPHIC DESIGNER | UI/UX DESIGNER | MOTION GRAPHICS</span>
+      </div>
+    </div>
+
+    <!-- Quick Navigation View Points -->
+    <nav class="hud-nav" aria-label="Room Areas">
+      <button class="nav-btn active" id="btnViewOverview" data-target="overview" title="Full 3D Room Overview">
+        <svg viewBox="0 0 24 24" class="icon"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg>
+        <span>3D ROOM</span>
+      </button>
+      <button class="nav-btn" id="btnViewMonitor" data-target="monitor" title="Inspect Desktop Monitor & About Me">
+        <svg viewBox="0 0 24 24" class="icon"><path d="M20 3H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h6v2H8v2h8v-2h-2v-2h6c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 12H4V5h16v10z"/></svg>
+        <span>ABOUT ME</span>
+      </button>
+      <button class="nav-btn" id="btnViewProjects" data-target="projects" title="Browse Project Books on Side Table">
+        <svg viewBox="0 0 24 24" class="icon"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/></svg>
+        <span>PROJECT BOOKS</span>
+      </button>
+      <button class="nav-btn" id="btnViewCpu" data-target="cpu" title="Inspect Liquid-Cooled PC & Career Timeline">
+        <svg viewBox="0 0 24 24" class="icon"><path d="M4 2h16c1.1 0 2 .9 2 2v16c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2zm2 4v4h12V6H6zm0 6v6h12v-6H6z"/></svg>
+        <span>EXPERIENCE</span>
+      </button>
+      <button class="nav-btn" id="btnViewArt" data-target="art" title="Inspect Wall Posters & Design Awards">
+        <svg viewBox="0 0 24 24" class="icon"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zm-5-7l-3 3.72L9 13l-3 4h12l-4-5z"/></svg>
+        <span>WALL ART</span>
+      </button>
+      <button class="nav-btn" id="btnViewContact" data-target="contact" title="Open Secure Transmission Terminal">
+        <svg viewBox="0 0 24 24" class="icon"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+        <span>CONTACT</span>
+      </button>
+    </nav>
+
+    <!-- Controls: Fan Boost, Audio Toggle & RGB Theme Selector -->
+    <div class="hud-controls">
+      <!-- Fan Speed Boost -->
+      <button class="control-btn" id="btnFanBoost" title="Toggle PC Fans RPM Boost">
+        <svg viewBox="0 0 24 24" class="icon fan-icon"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm1-13h-2v6h6v-2h-4z"/></svg>
+        <span class="btn-label" id="fanLabel">FANS: HIGH</span>
+      </button>
+
+      <!-- Audio Toggle -->
+      <button class="control-btn" id="btnAudioToggle" title="Toggle Lo-Fi Ambient & SFX">
+        <div class="sound-bars">
+          <span class="bar"></span><span class="bar"></span><span class="bar"></span><span class="bar"></span>
+        </div>
+        <span class="btn-label" id="audioLabel">AUDIO: OFF</span>
+      </button>
+
+      <!-- RGB Palette -->
+      <div class="theme-selector" title="Switch Room RGB Lighting">
+        <button class="theme-dot active" data-theme="theme-purple" style="--dot-color: #a855f7;" title="Purple Battlestation"></button>
+        <button class="theme-dot" data-theme="theme-synthwave" style="--dot-color: #ff007f;" title="Synthwave Pink"></button>
+        <button class="theme-dot" data-theme="theme-cyberpunk" style="--dot-color: #00ffcc;" title="Cyberpunk Cyan"></button>
+        <button class="theme-dot" data-theme="theme-matrix" style="--dot-color: #00ff66;" title="Matrix Green"></button>
+        <button class="theme-dot" data-theme="theme-warm" style="--dot-color: #ffaa00;" title="Studio Gold"></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       REAL-TIME 3D WEBGL VIEWPORT (NO BACKGROUND IMAGE - 100% 3D RENDERED!)
+       ==================================================================== -->
+  <main class="room-viewport" id="roomViewport">
+    
+    <!-- 3D Three.js WebGL Container -->
+    <div id="webglCanvasContainer" class="webgl-canvas-container"></div>
+
+    <!-- Interactive 3D Screen Overlay for Desktop Monitor Close-up -->
+    <div class="monitor-closeup-overlay" id="monitorCloseupOverlay">
+      <div class="closeup-card glass-panel">
+        <div class="closeup-header">
+          <div class="c-dots">
+            <span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span>
+          </div>
+          <span class="c-title">MOHAMED RISHAN // GRAPHIC DESIGNER • UI/UX • MOTION GRAPHICS</span>
+          <button class="closeup-close-btn" id="btnCloseCloseup">✕</button>
+        </div>
+        <div class="closeup-body">
+          <div class="c-profile-row">
+            <img src="assets/profile.jpg" onerror="this.onerror=null;this.src='assets/avatar.jpg';" alt="Mohamed Rishan" class="c-avatar">
+            <div>
+              <h2 class="c-name">MOHAMED RISHAN</h2>
+              <h3 class="c-role">Graphic Designer | UI/UX Designer | Motion Graphics</h3>
+              <p class="c-meta">India (Open to Remote Worldwide) • Available for Freelance & Full-time Roles</p>
+            </div>
+          </div>
+          <div class="c-bio-box">
+            <h4>ABOUT ME & CRAFT PHILOSOPHY</h4>
+            <p>
+              I am an energetic <strong>Graphic Designer, UI/UX Specialist &amp; Motion Artist</strong> with a B.E. in Computer Science &amp; Engineering. I craft impactful visual identities, interactive high-fidelity digital products in <strong>Figma</strong>, and cinematic kinetic video campaigns using <strong>Photoshop, Illustrator, Premiere Pro &amp; After Effects</strong>.
+            </p>
+          </div>
+          <div class="c-skills-grid">
+            <div class="c-skill"><span class="c-skill-name">Adobe Photoshop &amp; Photo Art</span><span class="c-skill-val">96%</span></div>
+            <div class="c-skill"><span class="c-skill-name">Adobe Illustrator &amp; Figma UI/UX</span><span class="c-skill-val">95%</span></div>
+            <div class="c-skill"><span class="c-skill-name">Premiere Pro &amp; After Effects</span><span class="c-skill-val">92%</span></div>
+            <div class="c-skill"><span class="c-skill-name">HTML / CSS / JS &amp; Canva Pro</span><span class="c-skill-val">88%</span></div>
+          </div>
+          <div class="c-actions">
+            <button class="btn-primary" id="btnCloseupHire">COLLABORATE / HIRE</button>
+            <button class="btn-secondary" id="btnCloseupResume">DOWNLOAD CV</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main> <!-- End #roomViewport -->
+
+
+  <!-- ==========================================================================
+       MODAL 1: 3D OPEN BOOK INSPECTOR (TRIGGERED WHEN BOY REACHES TO OPEN BOOK)
+       ========================================================================== -->
+  <div class="book-modal" id="bookModal" aria-hidden="true" role="dialog" aria-labelledby="bookModalTitle">
+    <div class="book-modal-backdrop" id="bookModalBackdrop"></div>
+
+    <div class="book-modal-container">
+      <button class="modal-close-btn" id="btnCloseBook" aria-label="Close Project Book">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+
+      <!-- 3D Open Book Binder -->
+      <div class="opened-book-stage" id="openedBookStage">
+        <div class="book-flip-sheet" id="bookFlipSheet"></div>
+        
+        <!-- Left Page: Cover Art & Live Showcase Preview -->
+        <div class="book-page book-page-left">
+          <div class="page-inner page-inner-left">
+            <div class="book-chapter-bar">
+              <span class="book-chapter-title" id="bookChapterTitle">BOOK 01 // MOBILE DESIGN</span>
+              <span class="book-page-counter" id="bookPageCounter">PAGE 01 / 04</span>
+            </div>
+            <div class="case-cover-frame">
+              <img src="assets/workbanner01.png" alt="Selected Project Cover" id="bookModalCoverImg" class="book-modal-cover">
+              <video id="bookModalVideo" class="book-modal-video" controls playsinline style="display: none;"></video>
+              <div class="cover-gloss"></div>
+            </div>
+            <div class="page-footer-meta">
+              <span id="bookPageCategory">CATEGORY // UI/UX MOBILE DESIGN</span>
+              <span id="bookPageVolume">PROJECT 01</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Middle Spine Crease -->
+        <div class="book-spine-crease"></div>
+
+        <!-- Right Page: Case Study Details, Story, Impact, Tech Stack & Action Links -->
+        <div class="book-page book-page-right">
+          <div class="page-inner case-details-content">
+            
+            <div class="case-header">
+              <span class="case-num-badge" id="bookCaseNumber">PROJECT // 01</span>
+              <h2 class="case-title" id="bookModalTitle">NEO PROTOCOL: OS 2030</h2>
+              <p class="case-tagline" id="bookModalTagline">Next-Generation Cyberpunk User Interface & Design System for Spatial Operating Environments</p>
+            </div>
+
+            <div class="case-metrics-bar" id="bookMetricsBar">
+              <div class="metric-item">
+                <span class="metric-val" id="bookMetric1">+340%</span>
+                <span class="metric-lbl" id="bookLabel1">ENGAGEMENT</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-val" id="bookMetric2">8.4M</span>
+                <span class="metric-lbl" id="bookLabel2">ACTIVE SESSIONS</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-val" id="bookMetric3">AWWWARDS</span>
+                <span class="metric-lbl" id="bookLabel3">SITE OF THE DAY</span>
+              </div>
+            </div>
+
+            <div class="case-section">
+              <h4 class="case-section-title">PROJECT OVERVIEW</h4>
+              <p class="case-body-text" id="bookModalDesc">
+                Designed a comprehensive sci-fi HUD and modular design system for a futuristic spatial operating system. Built with custom typography, 60fps micro-animations, multi-dimensional holographic data widgets, and an accessible high-contrast dark mode system.
+              </p>
+            </div>
+
+            <div class="case-section">
+              <h4 class="case-section-title">DELIVERABLES & ARCHITECTURE</h4>
+              <ul class="case-deliverables" id="bookModalDeliverables">
+                <li>350+ atomic Figma UI components & variable design tokens</li>
+                <li>Custom monospaced typographic scale & glyph set</li>
+                <li>WebGL interactive canvas prototypes running at 120fps</li>
+                <li>Complete dark/light/high-contrast accessibility guidelines</li>
+              </ul>
+            </div>
+
+            <div class="case-section">
+              <h4 class="case-section-title">TOOLS & TECHNOLOGIES</h4>
+              <div class="tech-tag-cloud" id="bookModalTags">
+                <span class="tech-tag">Figma</span>
+                <span class="tech-tag">WebGL</span>
+                <span class="tech-tag">Three.js</span>
+                <span class="tech-tag">Tailored Shaders</span>
+                <span class="tech-tag">Illustrator</span>
+              </div>
+            </div>
+
+            <!-- Book Page Flipper Controls -->
+            <div class="book-pagination-bar">
+              <button type="button" class="book-page-btn" id="btnPrevPage">
+                <span>← PREV PAGE</span>
+              </button>
+              <div class="book-page-dots" id="bookPageDots"></div>
+              <button type="button" class="book-page-btn primary" id="btnNextPage">
+                <span>NEXT PAGE →</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+      </div> <!-- End .opened-book-stage -->
+
+    </div>
+  </div>
+
+
+  <!-- ==========================================================================
+       MODAL 2: 10-YEAR CAREER EXPERIENCE & PC HARDWARE SPECS (When PC Zoomed)
+       ========================================================================== -->
+  <aside class="experience-modal" id="experienceModal" aria-hidden="true" role="dialog" aria-labelledby="expTitle">
+    <div class="experience-card glass-panel">
+      
+      <button class="modal-close-btn" id="btnCloseExperience" aria-label="Close Experience">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+
+      <div class="exp-terminal-header">
+        <div class="exp-header-left">
+          <span class="exp-badge-pill">CAREER PATHWAY // MOHAMED RISHAN</span>
+          <h2 class="exp-main-title" id="expTitle">EXPERIENCE &amp; EDUCATION ARCHIVE</h2>
+        </div>
+        <div class="exp-rig-specs">
+          <span>B.E. CSE (Anna University)</span> • <span>50+ Completed Works</span> • <span>Adobe Suite &amp; Figma</span>
+        </div>
+      </div>
+
+      <div class="exp-timeline-container">
+        <!-- Job 1 -->
+        <div class="exp-card current">
+          <div class="exp-card-header">
+            <span class="exp-time-badge">2025 - PRESENT</span>
+            <span class="exp-status-live">CURRENT ROLE</span>
+          </div>
+          <h3 class="exp-role-title">Graphic Designer | UI/UX Designer | Motion Graphics</h3>
+          <div class="exp-employer">FINNEST TECHNOLOGIES PVT. LTD.</div>
+          <p class="exp-description">
+            Spearheading comprehensive brand overhaul, enterprise UI/UX design, marketing collaterals, high-converting social ad campaigns, and commercial video teasers. Designing scalable Figma UI systems and producing 60fps kinetic motion graphics that amplify client engagement and brand authority.
+          </p>
+          <div class="exp-tag-row">
+            <span>Figma</span><span>Photoshop</span><span>Illustrator</span><span>Premiere Pro</span><span>After Effects</span>
+          </div>
+        </div>
+
+        <!-- Job 2 -->
+        <div class="exp-card">
+          <div class="exp-card-header">
+            <span class="exp-time-badge">2024 - 2025</span>
+          </div>
+          <h3 class="exp-role-title">UI/UX Designer | Graphic Designer</h3>
+          <div class="exp-employer">FREELANCE &amp; CLIENT PROJECTS</div>
+          <p class="exp-description">
+            Architected intuitive responsive web interfaces, interactive mobile booking prototypes, and vibrant social media brand campaigns for clients across tourism, sports technology, and e-commerce. Enhanced booking conversions by over 42% through structured wireframing and user psychology.
+          </p>
+          <div class="exp-tag-row">
+            <span>Figma</span><span>Photoshop</span><span>Illustrator</span><span>Canva Pro</span>
+          </div>
+        </div>
+
+        <!-- Job 3 -->
+        <div class="exp-card">
+          <div class="exp-card-header">
+            <span class="exp-time-badge">2024</span>
+          </div>
+          <h3 class="exp-role-title">Machine Learning &amp; Artificial Intelligence – Internship</h3>
+          <div class="exp-employer">ACUTRO TECHNOLOGIES</div>
+          <p class="exp-description">
+            Researched and integrated intelligent workflow interfaces, AI visual pattern recognition prototypes, and data dashboards. Bridged the gap between algorithmic machine learning intelligence and intuitive human interface design.
+          </p>
+          <div class="exp-tag-row">
+            <span>Python</span><span>TensorFlow</span><span>PyTorch</span><span>Scikit-Learn</span><span>Pandas &amp; NumPy</span>
+          </div>
+        </div>
+
+        <!-- Education -->
+        <div class="exp-card">
+          <div class="exp-card-header">
+            <span class="exp-time-badge">2020 - 2024</span>
+          </div>
+          <h3 class="exp-role-title">B.E. in Computer Science &amp; Engineering</h3>
+          <div class="exp-employer">ANNA UNIVERSITY • FIRST CLASS HONORS</div>
+          <p class="exp-description">
+            Rigorous grounding in computing logic, visual software engineering, digital typography, web systems, and interaction methodologies. Graduated with First Class Honors.
+          </p>
+          <div class="exp-tag-row">
+            <span>Computer Science</span><span>Web Systems</span><span>HTML / CSS / JS</span><span>UI Engineering</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </aside>
+
+
+  <!-- ==========================================================================
+       MODAL 3: WALL ART & DESIGN AWARDS (When Wall Art Zoomed)
+       ========================================================================== -->
+  <aside class="awards-modal" id="awardsModal" aria-hidden="true" role="dialog" aria-labelledby="awardsTitle">
+    <div class="awards-card glass-panel">
+      <button class="modal-close-btn" id="btnCloseAwards" aria-label="Close Awards">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+
+      <div class="awards-header">
+        <span class="exp-badge-pill">WALL ART // DISCIPLINES &amp; CERTIFICATIONS</span>
+        <h2 class="exp-main-title" id="awardsTitle">CORE SKILLS &amp; CREDENTIALS</h2>
+        <p class="awards-subtitle">27 specialized creative disciplines across UI/UX &amp; Product Design, Visual &amp; Brand Design, and Motion Graphics &amp; Video Editing.</p>
+      </div>
+
+      <div class="awards-grid">
+        <div class="award-box">
+          <div class="award-icon">🎨</div>
+          <div class="award-name">139+ ADOBE DESIGNS &amp; POSTERS</div>
+          <div class="award-year">PHOTOSHOP • ILLUSTRATOR • CANVA PRO</div>
+          <p class="award-desc">Brand identity, vector logos, social media ad creatives, print layouts, typography &amp; high-impact event posters.</p>
+        </div>
+
+        <div class="award-box">
+          <div class="award-icon">📱</div>
+          <div class="award-name">UI/UX &amp; WEB ARCHITECTURE</div>
+          <div class="award-year">FIGMA • HTML / CSS / JS</div>
+          <p class="award-desc">Wireframing, interactive prototyping, responsive mobile &amp; web interfaces, and scalable design systems.</p>
+        </div>
+
+        <div class="award-box">
+          <div class="award-icon">🎬</div>
+          <div class="award-name">21+ MOTION &amp; VIDEO REELS</div>
+          <div class="award-year">PREMIERE PRO • AFTER EFFECTS</div>
+          <p class="award-desc">Commercial ads, kinetic typography, logo animation, sound-synced transitions &amp; 9:16 short-form reels.</p>
+        </div>
+
+        <div class="award-box">
+          <div class="award-icon">🎓</div>
+          <div class="award-name">HONORS &amp; CERTIFICATIONS</div>
+          <div class="award-year">2010 - 2024 • ACADEMIC &amp; TECH</div>
+          <p class="award-desc">B.E. CSE (Anna University), ML &amp; AI (Acutro), Educational Assessment Australia, Int'l Maths Olympiad, IkenScientifica &amp; Aloha.</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+
+  <!-- ==========================================================================
+       MODAL 4: CONTACT TERMINAL (When Contact Zoomed)
+       ========================================================================== -->
+  <aside class="contact-modal" id="contactModal" aria-hidden="true" role="dialog" aria-labelledby="contactTitle">
+    <div class="contact-terminal glass-panel">
+      <div class="terminal-bar">
+        <div class="dots">
+          <span class="dot red" id="btnCloseContact"></span>
+          <span class="dot yellow"></span>
+          <span class="dot green"></span>
+        </div>
+        <div class="terminal-title" id="contactTitle">TRANSMIT_DISPATCH // CONNECT WITH MOHAMED RISHAN</div>
+        <button class="terminal-close-x" id="btnCloseContactX" aria-label="Close Contact">✕</button>
+      </div>
+
+      <div class="terminal-body">
+        <div class="cmd-line">
+          <span class="prompt">root@studio-rig:~$</span>
+          <span class="cmd-text">initiate-contact-protocol --priority=high</span>
+        </div>
+
+        <form class="contact-form" id="contactForm" onsubmit="event.preventDefault(); window.sendPortfolioMessage();">
+          <div class="form-group">
+            <label for="contactName">YOUR NAME // CALLSIGN</label>
+            <input type="text" id="contactName" placeholder="e.g. Sarah Connor / Studio Lead" required autocomplete="name">
+          </div>
+
+          <div class="form-group">
+            <label for="contactEmail">ELECTRONIC MAIL // COMMS</label>
+            <input type="email" id="contactEmail" placeholder="your.email@organization.com" required autocomplete="email">
+          </div>
+
+          <div class="form-group">
+            <label for="contactProject">PROJECT SCOPE // TOPIC</label>
+            <select id="contactProject">
+              <option value="Design System & UI/UX">Design System Architecture & UI/UX</option>
+              <option value="Interactive Web Experience / WebGL">Interactive 3D / WebGL Experience</option>
+              <option value="Brand Identity & Swiss Typography">Brand Identity & Swiss Typography Overhaul</option>
+              <option value="Full-Time / Principal Role">Principal / Lead Role Inquiry</option>
+              <option value="Casual Hello">Tech & Design Talk</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="contactMsg">TRANSMISSION MESSAGE</label>
+            <textarea id="contactMsg" rows="4" placeholder="Tell me about your vision, timeline, and challenges..." required></textarea>
+          </div>
+
+          <button type="submit" class="btn-primary btn-transmit" id="btnTransmitMsg">
+            <svg viewBox="0 0 24 24" class="icon"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+            <span>TRANSMIT DISPATCH</span>
+          </button>
+        </form>
+
+        <div class="transmission-status" id="transStatus"></div>
+
+        <div class="direct-channels">
+          <span class="channel-label">DIRECT CHANNELS:</span>
+          <a href="mailto:mohamedrishan360@gmail.com" class="channel-link">mohamedrishan360@gmail.com</a>
+          <span class="sep">•</span>
+          <a href="https://wa.me/916374349121" target="_blank" rel="noopener" class="channel-link">+91 6374349121</a>
+          <span class="sep">•</span>
+          <a href="https://github.com/RISH360" target="_blank" rel="noopener" class="channel-link">GitHub</a>
+          <span class="sep">•</span>
+          <a href="https://www.linkedin.com/in/mohamed-rishan-3453951b1/" target="_blank" rel="noopener" class="channel-link">LinkedIn</a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 3D Engines & Controller Scripts -->
+  <script src="assets/three.min.js"></script>
+  <script src="assets/OrbitControls.js"></script>
+  <script src="assets/gsap.min.js"></script>
+  <script src="battlestation3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
