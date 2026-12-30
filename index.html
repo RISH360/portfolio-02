@@ -25,7 +25,7 @@
     <div class="hud-brand">
       <div class="status-indicator live"></div>
       <div class="brand-text">
-        <span class="brand-callsign">STUDIO_RIG // MOHAMED RISHAN</span>
+        <span class="brand-callsign">MOHAMED RISHAN</span>
         <span class="brand-sub">GRAPHIC DESIGNER | UI/UX DESIGNER | MOTION GRAPHICS</span>
       </div>
     </div>
@@ -134,6 +134,10 @@
 
   </main> <!-- End #roomViewport -->
 
+  <div class="mobile-landscape-hint" onclick="this.style.display='none'">
+    Rotate to Landscape for Full 3D Studio View ✕
+  </div>
+
 
   <!-- ==========================================================================
        MODAL 1: 3D OPEN BOOK INSPECTOR (TRIGGERED WHEN BOY REACHES TO OPEN BOOK)
@@ -149,6 +153,14 @@
       <!-- 3D Open Book Binder -->
       <div class="opened-book-stage" id="openedBookStage">
         <div class="book-flip-sheet" id="bookFlipSheet"></div>
+
+        <!-- Middle-Left & Middle-Right Book Page Flip Buttons -->
+        <button type="button" class="book-side-nav book-side-prev" id="btnPrevPage" aria-label="Previous Page">
+          <span>‹</span>
+        </button>
+        <button type="button" class="book-side-nav book-side-next" id="btnNextPage" aria-label="Next Page">
+          <span>›</span>
+        </button>
         
         <!-- Left Page: Cover Art & Live Showcase Preview -->
         <div class="book-page book-page-left">
@@ -157,11 +169,12 @@
               <span class="book-chapter-title" id="bookChapterTitle">BOOK 01 // MOBILE DESIGN</span>
               <span class="book-page-counter" id="bookPageCounter">PAGE 01 / 04</span>
             </div>
-            <div class="case-cover-frame">
+            <div class="case-cover-frame" id="bookLeftSingle">
               <img src="assets/workbanner01.png" alt="Selected Project Cover" id="bookModalCoverImg" class="book-modal-cover">
               <video id="bookModalVideo" class="book-modal-video" controls playsinline style="display: none;"></video>
               <div class="cover-gloss"></div>
             </div>
+            <div class="book-gallery-grid" id="bookLeftGallery" style="display: none;"></div>
             <div class="page-footer-meta">
               <span id="bookPageCategory">CATEGORY // UI/UX MOBILE DESIGN</span>
               <span id="bookPageVolume">PROJECT 01</span>
@@ -176,65 +189,59 @@
         <div class="book-page book-page-right">
           <div class="page-inner case-details-content">
             
-            <div class="case-header">
-              <span class="case-num-badge" id="bookCaseNumber">PROJECT // 01</span>
-              <h2 class="case-title" id="bookModalTitle">NEO PROTOCOL: OS 2030</h2>
-              <p class="case-tagline" id="bookModalTagline">Next-Generation Cyberpunk User Interface & Design System for Spatial Operating Environments</p>
-            </div>
-
-            <div class="case-metrics-bar" id="bookMetricsBar">
-              <div class="metric-item">
-                <span class="metric-val" id="bookMetric1">+340%</span>
-                <span class="metric-lbl" id="bookLabel1">ENGAGEMENT</span>
+            <div id="bookRightSingle" class="book-right-single">
+              <div class="case-header">
+                <span class="case-num-badge" id="bookCaseNumber">PROJECT // 01</span>
+                <h2 class="case-title" id="bookModalTitle">NEO PROTOCOL: OS 2030</h2>
+                <p class="case-tagline" id="bookModalTagline">Next-Generation Cyberpunk User Interface & Design System for Spatial Operating Environments</p>
               </div>
-              <div class="metric-item">
-                <span class="metric-val" id="bookMetric2">8.4M</span>
-                <span class="metric-lbl" id="bookLabel2">ACTIVE SESSIONS</span>
+
+              <div class="case-metrics-bar" id="bookMetricsBar">
+                <div class="metric-item">
+                  <span class="metric-val" id="bookMetric1">+340%</span>
+                  <span class="metric-lbl" id="bookLabel1">ENGAGEMENT</span>
+                </div>
+                <div class="metric-item">
+                  <span class="metric-val" id="bookMetric2">8.4M</span>
+                  <span class="metric-lbl" id="bookLabel2">ACTIVE SESSIONS</span>
+                </div>
+                <div class="metric-item">
+                  <span class="metric-val" id="bookMetric3">AWWWARDS</span>
+                  <span class="metric-lbl" id="bookLabel3">SITE OF THE DAY</span>
+                </div>
               </div>
-              <div class="metric-item">
-                <span class="metric-val" id="bookMetric3">AWWWARDS</span>
-                <span class="metric-lbl" id="bookLabel3">SITE OF THE DAY</span>
+
+              <div class="case-section">
+                <h4 class="case-section-title">PROJECT OVERVIEW</h4>
+                <p class="case-body-text" id="bookModalDesc">
+                  Designed a comprehensive sci-fi HUD and modular design system for a futuristic spatial operating system. Built with custom typography, 60fps micro-animations, multi-dimensional holographic data widgets, and an accessible high-contrast dark mode system.
+                </p>
+              </div>
+
+              <div class="case-section">
+                <h4 class="case-section-title">DELIVERABLES & ARCHITECTURE</h4>
+                <ul class="case-deliverables" id="bookModalDeliverables">
+                  <li>350+ atomic Figma UI components & variable design tokens</li>
+                  <li>Custom monospaced typographic scale & glyph set</li>
+                  <li>WebGL interactive canvas prototypes running at 120fps</li>
+                  <li>Complete dark/light/high-contrast accessibility guidelines</li>
+                </ul>
+              </div>
+
+              <div class="case-section">
+                <h4 class="case-section-title">TOOLS & TECHNOLOGIES</h4>
+                <div class="tech-tag-cloud" id="bookModalTags">
+                  <span class="tech-tag">Figma</span>
+                  <span class="tech-tag">WebGL</span>
+                  <span class="tech-tag">Three.js</span>
+                  <span class="tech-tag">Tailored Shaders</span>
+                  <span class="tech-tag">Illustrator</span>
+                </div>
               </div>
             </div>
 
-            <div class="case-section">
-              <h4 class="case-section-title">PROJECT OVERVIEW</h4>
-              <p class="case-body-text" id="bookModalDesc">
-                Designed a comprehensive sci-fi HUD and modular design system for a futuristic spatial operating system. Built with custom typography, 60fps micro-animations, multi-dimensional holographic data widgets, and an accessible high-contrast dark mode system.
-              </p>
-            </div>
-
-            <div class="case-section">
-              <h4 class="case-section-title">DELIVERABLES & ARCHITECTURE</h4>
-              <ul class="case-deliverables" id="bookModalDeliverables">
-                <li>350+ atomic Figma UI components & variable design tokens</li>
-                <li>Custom monospaced typographic scale & glyph set</li>
-                <li>WebGL interactive canvas prototypes running at 120fps</li>
-                <li>Complete dark/light/high-contrast accessibility guidelines</li>
-              </ul>
-            </div>
-
-            <div class="case-section">
-              <h4 class="case-section-title">TOOLS & TECHNOLOGIES</h4>
-              <div class="tech-tag-cloud" id="bookModalTags">
-                <span class="tech-tag">Figma</span>
-                <span class="tech-tag">WebGL</span>
-                <span class="tech-tag">Three.js</span>
-                <span class="tech-tag">Tailored Shaders</span>
-                <span class="tech-tag">Illustrator</span>
-              </div>
-            </div>
-
-            <!-- Book Page Flipper Controls -->
-            <div class="book-pagination-bar">
-              <button type="button" class="book-page-btn" id="btnPrevPage">
-                <span>← PREV PAGE</span>
-              </button>
-              <div class="book-page-dots" id="bookPageDots"></div>
-              <button type="button" class="book-page-btn primary" id="btnNextPage">
-                <span>NEXT PAGE →</span>
-              </button>
-            </div>
+            <div class="book-gallery-grid" id="bookRightGallery" style="display: none;"></div>
+            <div class="book-page-dots book-dots-footer" id="bookPageDots"></div>
 
           </div>
         </div>
@@ -381,6 +388,31 @@
 
 
   <!-- ==========================================================================
+       MODAL 3B: INDIVIDUAL CERTIFICATE VIEWER (When Wall Certificate Clicked)
+       ========================================================================== -->
+  <aside class="awards-modal" id="certificateModal" aria-hidden="true" role="dialog" aria-labelledby="certModalTitle">
+    <div class="awards-card glass-panel cert-viewer-card" id="certViewerCard">
+      <button class="modal-close-btn" id="btnCloseCert" aria-label="Close Certificate">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+
+      <div class="cert-plaque-inner">
+        <span class="exp-badge-pill" id="certModalBadge">1 YEAR EXPERIENCE CERTIFICATE</span>
+        <p class="cert-presented-to">PROUDLY PRESENTED TO</p>
+        <h2 class="cert-recipient">MOHAMED RISHAN</h2>
+        <h3 class="exp-main-title" id="certModalTitle">GRAPHIC DESIGNER | UI/UX DESIGNER | MOTION GRAPHICS</h3>
+        <div class="cert-issuer-row">
+          <span id="certModalIssuer">FINNEST TECHNOLOGIES PVT. LTD.</span>
+          <span class="sep">•</span>
+          <span id="certModalYear">2025 - PRESENT</span>
+        </div>
+        <p class="cert-desc-text" id="certModalDesc"></p>
+        <div class="tech-tag-cloud" id="certModalTags"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==========================================================================
        MODAL 4: CONTACT TERMINAL (When Contact Zoomed)
        ========================================================================== -->
   <aside class="contact-modal" id="contactModal" aria-hidden="true" role="dialog" aria-labelledby="contactTitle">
@@ -455,6 +487,7 @@
   <script src="assets/OrbitControls.js"></script>
   <script src="assets/gsap.min.js"></script>
   <script src="battlestation3d.js"></script>
+  <script src="portfolio-catalog.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -367,6 +367,73 @@ const PROJECTS_DATA = {
   }
 };
 
+// Populate ALL 139 Adobe Designs & ALL 21 Adobe Videos from portfolio-catalog.js
+if (Array.isArray(window.ADOBE_DESIGNS_RAW) && window.ADOBE_DESIGNS_RAW.length > 0) {
+  PROJECTS_DATA[3].isGallery = true;
+  const spreads = [];
+  for (let i = 0; i < window.ADOBE_DESIGNS_RAW.length; i += 8) {
+    const chunk = window.ADOBE_DESIGNS_RAW.slice(i, i + 8);
+    spreads.push({
+      leftImages: chunk.slice(0, 4).map(p => ({ src: p.image, alt: p.title })),
+      rightImages: chunk.slice(4, 8).map(p => ({ src: p.image, alt: p.title })),
+      startNum: i + 1,
+      endNum: i + chunk.length,
+      totalItems: window.ADOBE_DESIGNS_RAW.length
+    });
+  }
+  PROJECTS_DATA[3].pages = spreads;
+}
+
+if (Array.isArray(window.ADOBE_VIDEOS_RAW) && window.ADOBE_VIDEOS_RAW.length > 0) {
+  PROJECTS_DATA[4].pages = window.ADOBE_VIDEOS_RAW.map((v, idx) => ({
+    title: v.title,
+    tagline: v.desc,
+    cover: v.poster,
+    video: v.video,
+    category: `ADOBE VIDEOS // ${(v.categoryLabel || "MOTION").toUpperCase()}`,
+    caseNumber: `VIDEO // ${String(idx + 1).padStart(2, "0")}`,
+    metrics: [
+      { val: (v.categoryLabel || "VIDEO").toUpperCase(), lbl: "FORMAT" },
+      { val: `#${String(idx + 1).padStart(2, "0")}`, lbl: "REEL NO." },
+      { val: `${window.ADOBE_VIDEOS_RAW.length}`, lbl: "TOTAL VIDEOS" }
+    ],
+    desc: v.desc,
+    deliverables: [
+      "High-Retention Commercial / Social Video Edit",
+      "Color Grading, Kinetic Typography & Sound Design",
+      `Category: ${v.categoryLabel || "Adobe Videos"}`
+    ],
+    tags: Array.isArray(v.tools) ? v.tools : ["Adobe Premiere Pro", "After Effects"]
+  }));
+}
+
+const CERTIFICATES_DATA = {
+  "cert-1": {
+    badge: "1 YEAR EXPERIENCE CERTIFICATE",
+    title: "Graphic Designer | UI/UX Designer | Motion Graphics",
+    issuer: "Finnest Technologies Pvt. Ltd.",
+    year: "2025 - PRESENT",
+    desc: "Completed 1+ year of professional creative leadership spearheading brand overhauls, enterprise UI/UX design systems in Figma, high-converting social ad campaigns, and 60fps commercial motion graphics.",
+    tags: ["Figma", "Photoshop", "Illustrator", "Premiere Pro", "After Effects"]
+  },
+  "cert-2": {
+    badge: "INTERNSHIP CERTIFICATE",
+    title: "Machine Learning & Artificial Intelligence Internship",
+    issuer: "Acutro Technologies",
+    year: "2024",
+    desc: "Completed intensive ML & AI internship researching intelligent workflow interfaces, visual pattern recognition prototypes, predictive modeling, and data dashboards.",
+    tags: ["Python", "TensorFlow", "PyTorch", "Scikit-Learn", "Pandas & NumPy"]
+  },
+  "cert-3": {
+    badge: "BACHELOR OF ENGINEERING DEGREE",
+    title: "B.E. in Computer Science & Engineering",
+    issuer: "Anna University",
+    year: "2020 - 2024",
+    desc: "Graduated with First Class Honors in Computer Science & Engineering, building a strong foundation in computing logic, web systems, visual software engineering, and interaction design.",
+    tags: ["Computer Science", "First Class Honors", "Web Systems", "UI Engineering"]
+  }
+};
+
 // ==========================================================================
 // 2. WEB AUDIO SYNTHESIZER ENGINE (No External Files Required)
 // ==========================================================================
@@ -580,6 +647,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const bookModalBackdrop = document.getElementById("bookModalBackdrop");
   const bookChapterTitle = document.getElementById("bookChapterTitle");
   const bookPageCounter = document.getElementById("bookPageCounter");
+  const bookLeftSingle = document.getElementById("bookLeftSingle");
+  const bookLeftGallery = document.getElementById("bookLeftGallery");
+  const bookRightSingle = document.getElementById("bookRightSingle");
+  const bookRightGallery = document.getElementById("bookRightGallery");
   const bookModalCoverImg = document.getElementById("bookModalCoverImg");
   const bookModalVideo = document.getElementById("bookModalVideo");
   const bookCaseNumber = document.getElementById("bookCaseNumber");
@@ -605,6 +676,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const awardsModal = document.getElementById("awardsModal");
   const btnCloseAwards = document.getElementById("btnCloseAwards");
+
+  const certificateModal = document.getElementById("certificateModal");
+  const btnCloseCert = document.getElementById("btnCloseCert");
+  const certModalBadge = document.getElementById("certModalBadge");
+  const certModalTitle = document.getElementById("certModalTitle");
+  const certModalIssuer = document.getElementById("certModalIssuer");
+  const certModalYear = document.getElementById("certModalYear");
+  const certModalDesc = document.getElementById("certModalDesc");
+  const certModalTags = document.getElementById("certModalTags");
 
   const contactModal = document.getElementById("contactModal");
   const btnCloseContact = document.getElementById("btnCloseContact");
@@ -650,6 +730,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (viewName !== "cpu") experienceModal.classList.remove("active");
     if (viewName !== "art") awardsModal.classList.remove("active");
+    if (certificateModal && !viewName.startsWith("cert-")) certificateModal.classList.remove("active");
     if (viewName !== "contact") contactModal.classList.remove("active");
 
     const setBubble = (text) => {
@@ -658,10 +739,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (viewName === "monitor") {
       setBubble("Inspecting Desktop Monitor: Mohamed Rishan Profile & About Me...");
-      setTimeout(() => {
-        monitorCloseupOverlay.classList.add("active");
-        audio.playChime();
-      }, 700);
+      scene3D.switchMonitorToPortfolio(() => {
+        setTimeout(() => {
+          monitorCloseupOverlay.classList.add("active");
+          audio.playChime();
+        }, 350);
+      });
     } else if (viewName === "projects") {
       setBubble("Browsing Featured Project Books on Side Table...");
     } else if (viewName === "cpu") {
@@ -721,49 +804,83 @@ document.addEventListener("DOMContentLoaded", () => {
       bookModalVideo.style.display = "none";
     }
 
-    if (page.video && bookModalVideo) {
-      bookModalCoverImg.style.display = "none";
-      bookModalVideo.style.display = "block";
-      bookModalVideo.poster = encodeURI(page.cover);
-      bookModalVideo.src = encodeURI(page.video);
-      bookModalVideo.muted = false;
-      bookModalVideo.autoplay = true;
-      bookModalVideo.load();
-      const playPromise = bookModalVideo.play();
-      if (playPromise !== undefined) {
-        playPromise.catch(() => {
-          bookModalVideo.muted = true;
-          bookModalVideo.play().catch(() => {});
-        });
+    if (book.isGallery) {
+      if (bookLeftSingle) bookLeftSingle.style.display = "none";
+      if (bookRightSingle) bookRightSingle.style.display = "none";
+      if (bookLeftGallery) {
+        bookLeftGallery.style.display = "grid";
+        bookLeftGallery.innerHTML = (page.leftImages || []).map(img =>
+          `<div class="book-gallery-item"><img src="${encodeURI(img.src)}" alt="${img.alt}" loading="lazy"></div>`
+        ).join("");
       }
+      if (bookRightGallery) {
+        bookRightGallery.style.display = "grid";
+        bookRightGallery.innerHTML = (page.rightImages || []).map(img =>
+          `<div class="book-gallery-item"><img src="${encodeURI(img.src)}" alt="${img.alt}" loading="lazy"></div>`
+        ).join("");
+      }
+      const countOnSpread = (page.leftImages ? page.leftImages.length : 0) + (page.rightImages ? page.rightImages.length : 0);
+      bookChapterTitle.textContent = book.bookTitle;
+      bookPageCounter.textContent = `PAGE ${String(currentPageIndex + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")} • ${countOnSpread} IMAGES`;
+      bookPageCategory.textContent = `SHOWING ${page.startNum}–${page.endNum} OF ${page.totalItems} IMAGES`;
+      bookPageVolume.textContent = `4 LEFT + 4 RIGHT (FULL VIEW)`;
     } else {
-      bookModalCoverImg.style.display = "block";
-      bookModalCoverImg.src = encodeURI(page.cover);
+      if (bookLeftGallery) bookLeftGallery.style.display = "none";
+      if (bookRightGallery) bookRightGallery.style.display = "none";
+      if (bookLeftSingle) bookLeftSingle.style.display = "block";
+      if (bookRightSingle) bookRightSingle.style.display = "flex";
+
+      if (page.video && bookModalVideo) {
+        bookModalCoverImg.style.display = "none";
+        bookModalVideo.style.display = "block";
+        bookModalVideo.poster = encodeURI(page.cover);
+        bookModalVideo.src = encodeURI(page.video);
+        bookModalVideo.muted = false;
+        bookModalVideo.autoplay = true;
+        bookModalVideo.load();
+        const playPromise = bookModalVideo.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(() => {
+            bookModalVideo.muted = true;
+            bookModalVideo.play().catch(() => {});
+          });
+        }
+      } else {
+        bookModalCoverImg.style.display = "block";
+        bookModalCoverImg.src = encodeURI(page.cover);
+      }
+
+      bookChapterTitle.textContent = book.bookTitle;
+      bookPageCounter.textContent = `PAGE ${String(currentPageIndex + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
+      bookCaseNumber.textContent = page.caseNumber;
+      bookModalTitle.textContent = page.title;
+      bookModalTagline.textContent = page.tagline;
+      bookModalDesc.textContent = page.desc;
+      bookPageCategory.textContent = `CATEGORY // ${page.category}`;
+      bookPageVolume.textContent = `PROJECT ${String(currentPageIndex + 1).padStart(2, "0")} OF ${String(total).padStart(2, "0")}`;
+
+      bookMetric1.textContent = page.metrics[0].val;
+      bookLabel1.textContent = page.metrics[0].lbl;
+      bookMetric2.textContent = page.metrics[1].val;
+      bookLabel2.textContent = page.metrics[1].lbl;
+      bookMetric3.textContent = page.metrics[2].val;
+      bookLabel3.textContent = page.metrics[2].lbl;
+
+      bookModalDeliverables.innerHTML = page.deliverables.map(d => `<li>${d}</li>`).join("");
+      bookModalTags.innerHTML = page.tags.map(t => `<span class="tech-tag">${t}</span>`).join("");
     }
 
-    bookChapterTitle.textContent = book.bookTitle;
-    bookPageCounter.textContent = `PAGE ${String(currentPageIndex + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`;
-    bookCaseNumber.textContent = page.caseNumber;
-    bookModalTitle.textContent = page.title;
-    bookModalTagline.textContent = page.tagline;
-    bookModalDesc.textContent = page.desc;
-    bookPageCategory.textContent = `CATEGORY // ${page.category}`;
-    bookPageVolume.textContent = `PROJECT ${String(currentPageIndex + 1).padStart(2, "0")} OF ${String(total).padStart(2, "0")}`;
+    // Render clickable page dots (sliding window of max 9 dots for large books like 139 posters)
+    const maxDots = 9;
+    let startDot = Math.max(0, currentPageIndex - Math.floor(maxDots / 2));
+    let endDot = Math.min(total, startDot + maxDots);
+    if (endDot - startDot < maxDots) startDot = Math.max(0, endDot - maxDots);
 
-    bookMetric1.textContent = page.metrics[0].val;
-    bookLabel1.textContent = page.metrics[0].lbl;
-    bookMetric2.textContent = page.metrics[1].val;
-    bookLabel2.textContent = page.metrics[1].lbl;
-    bookMetric3.textContent = page.metrics[2].val;
-    bookLabel3.textContent = page.metrics[2].lbl;
-
-    bookModalDeliverables.innerHTML = page.deliverables.map(d => `<li>${d}</li>`).join("");
-    bookModalTags.innerHTML = page.tags.map(t => `<span class="tech-tag">${t}</span>`).join("");
-
-    // Render clickable page dots
-    bookPageDots.innerHTML = book.pages.map((_, idx) =>
-      `<button type="button" class="book-page-dot ${idx === currentPageIndex ? "active" : ""}" data-page="${idx}" aria-label="Go to page ${idx + 1}"></button>`
-    ).join("");
+    let dotsHtml = "";
+    for (let idx = startDot; idx < endDot; idx++) {
+      dotsHtml += `<button type="button" class="book-page-dot ${idx === currentPageIndex ? "active" : ""}" data-page="${idx}" aria-label="Go to page ${idx + 1}"></button>`;
+    }
+    bookPageDots.innerHTML = dotsHtml;
 
     bookPageDots.querySelectorAll(".book-page-dot").forEach(dot => {
       dot.addEventListener("click", () => {
@@ -915,6 +1032,23 @@ document.addEventListener("DOMContentLoaded", () => {
         if (btnFanBoost) btnFanBoost.classList.toggle("boost", isTurboFans);
         if (fanLabel) fanLabel.textContent = isTurboFans ? "FANS: TURBO" : "FANS: HIGH";
         audio.playNeonSwitch();
+      } else if (type === "certificate") {
+        const certId = hit.userData.certId || "cert-1";
+        const cert = CERTIFICATES_DATA[certId] || CERTIFICATES_DATA["cert-1"];
+        audio.playZoomSound();
+        scene3D.transitionCamera(certId);
+        if (certificateModal) {
+          certModalBadge.textContent = cert.badge;
+          certModalTitle.textContent = cert.title;
+          certModalIssuer.textContent = cert.issuer;
+          certModalYear.textContent = cert.year;
+          certModalDesc.textContent = cert.desc;
+          certModalTags.innerHTML = cert.tags.map(t => `<span class="tech-tag">${t}</span>`).join("");
+          setTimeout(() => {
+            certificateModal.classList.add("active");
+            audio.playChime();
+          }, 700);
+        }
       } else if (type === "poster") {
         setCameraView("art");
       } else if (type === "boy") {
@@ -969,6 +1103,13 @@ document.addEventListener("DOMContentLoaded", () => {
     awardsModal.classList.remove("active");
     setCameraView("overview");
   });
+
+  if (btnCloseCert) {
+    btnCloseCert.addEventListener("click", () => {
+      certificateModal.classList.remove("active");
+      setCameraView("overview");
+    });
+  }
 
   btnCloseContact.addEventListener("click", () => {
     contactModal.classList.remove("active");

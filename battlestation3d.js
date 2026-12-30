@@ -74,7 +74,10 @@ class Battlestation3DScene {
       monitor: { pos: new THREE.Vector3(0, 3.8, 0.4), target: new THREE.Vector3(0, 3.8, -2.5) },
       projects: { pos: new THREE.Vector3(-3.8, 3.8, 2.0), target: new THREE.Vector3(-5.2, 2.4, -2.0) },
       cpu: { pos: new THREE.Vector3(2.6, 3.6, 1.8), target: new THREE.Vector3(3.2, 3.6, -2.2) },
-      art: { pos: new THREE.Vector3(0, 6.0, 4.2), target: new THREE.Vector3(0, 6.5, -4.9) }
+      art: { pos: new THREE.Vector3(0, 6.0, 4.2), target: new THREE.Vector3(0, 6.5, -4.9) },
+      "cert-1": { pos: new THREE.Vector3(-9.45, 6.72, -1.85), target: new THREE.Vector3(-9.45, 6.72, -4.91) },
+      "cert-2": { pos: new THREE.Vector3(-8.15, 6.72, -1.85), target: new THREE.Vector3(-8.15, 6.72, -4.91) },
+      "cert-3": { pos: new THREE.Vector3(-6.85, 6.72, -1.85), target: new THREE.Vector3(-6.85, 6.72, -4.91) }
     };
     this.currentCameraTarget = this.cameraPresets.overview.target.clone();
 
@@ -122,6 +125,9 @@ class Battlestation3DScene {
     this.particleVelocities = [];
     this.deskReflectionMesh = null;
     this.monitorScanlineOffset = 0;
+    this.activeApp = "portfolio";
+    this.appCycleTimer = 0;
+    this.forcedAppTransition = null;
     this.cameraBreathX = 0;
     this.cameraBreathY = 0;
     this.ambientSineA = Math.random() * Math.PI * 2;
@@ -137,8 +143,10 @@ class Battlestation3DScene {
     this.scene.background = new THREE.Color(0x06050b);
     this.scene.fog = new THREE.FogExp2(0x0a0614, 0.035);
 
-    // 2. Camera Setup
-    this.camera = new THREE.PerspectiveCamera(48, this.width / this.height, 0.1, 100);
+    // 2. Camera Setup (adaptive FOV so full studio fits on mobile & desktop)
+    const initAspect = this.width / Math.max(1, this.height);
+    const initFov = initAspect < 1.3 ? Math.min(78, 48 / Math.max(initAspect * 0.88, 0.55)) : 48;
+    this.camera = new THREE.PerspectiveCamera(initFov, initAspect, 0.1, 100);
     this.camera.position.copy(this.cameraPresets.overview.pos);
     this.camera.lookAt(this.currentCameraTarget);
 
@@ -966,60 +974,100 @@ class Battlestation3DScene {
     shelfLed.position.set(-8.2, 5.72, -4.04);
     this.roomGroup.add(shelfLed);
 
-    // 3 Framed Certificates on Left Wall above Floating Shelf
+    // 3 Distinctly Framed Certificates on Left Wall above Floating Shelf
     const certSpecs = [
       {
+        id: "cert-1",
         x: -9.45,
-        title: "ML & ARTIFICIAL INTELLIGENCE",
+        style: "walnut",
+        badge: "1 YEAR EXPERIENCE",
+        title: "GRAPHIC | UI/UX | MOTION",
+        issuer: "FINNEST TECHNOLOGIES PVT. LTD.",
+        year: "2025 - PRESENT",
+        detail: "Brand Overhaul, Figma Systems & Motion Ads",
+        accent: "#d97706"
+      },
+      {
+        id: "cert-2",
+        x: -8.15,
+        style: "cyber",
+        badge: "INTERNSHIP CERTIFICATE",
+        title: "MACHINE LEARNING & AI",
         issuer: "ACUTRO TECHNOLOGIES",
         year: "2024",
-        detail: "Predictive Modeling & Intelligent Systems",
+        detail: "Python, TensorFlow, PyTorch & Data Dashboards",
         accent: "#06b6d4"
       },
       {
-        x: -8.15,
+        id: "cert-3",
+        x: -6.85,
+        style: "academic",
+        badge: "DEGREE CERTIFICATE",
         title: "B.E. COMPUTER SCIENCE",
         issuer: "ANNA UNIVERSITY",
         year: "2020 - 2024",
-        detail: "First Class Honors • Engineering",
-        accent: "#f59e0b"
-      },
-      {
-        x: -6.85,
-        title: "INT'L MATHS OLYMPIAD",
-        issuer: "AUSTRALIA • INDIA • ALOHA",
-        year: "2010 - 2013",
-        detail: "Educational Assessment & IkenScientifica",
-        accent: "#ec4899"
+        detail: "Computer Science & Engg • First Class Honors",
+        accent: "#e11d48"
       }
     ];
-
-    const certFrameMat = new THREE.MeshStandardMaterial({
-      color: 0x1e1b24,
-      roughness: 0.28,
-      metalness: 0.85
-    });
-    const certGoldTrimMat = new THREE.MeshStandardMaterial({
-      color: 0xd4af37,
-      roughness: 0.25,
-      metalness: 0.9
-    });
 
     certSpecs.forEach(c => {
       const certGroup = new THREE.Group();
       certGroup.position.set(c.x, 6.72, -4.91);
 
-      // Outer Frame
-      const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(1.16, 1.48, 0.06), certFrameMat);
-      outerFrame.castShadow = true;
-      certGroup.add(outerFrame);
+      if (c.style === "walnut") {
+        // Style 1: Classic Dark Walnut + Gold Fillet + Top Brass Nameplate
+        const outerFrame = new THREE.Mesh(
+          new THREE.BoxGeometry(1.18, 1.50, 0.07),
+          new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.45, metalness: 0.15 })
+        );
+        outerFrame.castShadow = true;
+        const goldFillet = new THREE.Mesh(
+          new THREE.BoxGeometry(1.06, 1.38, 0.076),
+          new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.9 })
+        );
+        const plaque = new THREE.Mesh(
+          new THREE.BoxGeometry(0.46, 0.08, 0.082),
+          new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.2, metalness: 0.95 })
+        );
+        plaque.position.set(0, -0.68, 0);
+        certGroup.add(outerFrame, goldFillet, plaque);
+      } else if (c.style === "cyber") {
+        // Style 2: Brushed Titanium Frame + Glowing Cyan Corner Brackets
+        const outerFrame = new THREE.Mesh(
+          new THREE.BoxGeometry(1.14, 1.44, 0.06),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.25, metalness: 0.88 })
+        );
+        outerFrame.castShadow = true;
+        certGroup.add(outerFrame);
 
-      // Inner Gold Bevel
-      const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(1.06, 1.38, 0.065), certGoldTrimMat);
-      certGroup.add(goldTrim);
+        const cyanMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4 });
+        [[-0.53, 0.68], [0.53, 0.68], [-0.53, -0.68], [0.53, -0.68]].forEach(([bx, by]) => {
+          const corner = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.075), cyanMat);
+          corner.position.set(bx, by, 0);
+          certGroup.add(corner);
+        });
+      } else {
+        // Style 3: Royal Obsidian & Crimson Velvet Mat + Brass Crest Bar
+        const outerFrame = new THREE.Mesh(
+          new THREE.BoxGeometry(1.20, 1.54, 0.065),
+          new THREE.MeshStandardMaterial({ color: 0x090a0f, roughness: 0.3, metalness: 0.8 })
+        );
+        outerFrame.castShadow = true;
+        const velvetMat = new THREE.Mesh(
+          new THREE.BoxGeometry(1.08, 1.42, 0.072),
+          new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.85, metalness: 0.05 })
+        );
+        const crestBar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.62, 0.09, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.22, metalness: 0.92 })
+        );
+        crestBar.position.set(0, 0.72, 0);
+        certGroup.add(outerFrame, velvetMat, crestBar);
+      }
 
       // Certificate Canvas Face
-      const cTex = this.createCertificateTexture(c.title, c.issuer, c.year, c.detail, c.accent);
+      const cTex = this.createCertificateTexture(c);
       const faceGeo = new THREE.PlaneGeometry(0.98, 1.30);
       const faceMat = new THREE.MeshStandardMaterial({
         map: cTex,
@@ -1027,8 +1075,8 @@ class Battlestation3DScene {
         metalness: 0.05
       });
       const faceMesh = new THREE.Mesh(faceGeo, faceMat);
-      faceMesh.position.z = 0.036;
-      faceMesh.userData = { type: "poster", id: "cert", title: c.title };
+      faceMesh.position.z = 0.042;
+      faceMesh.userData = { type: "certificate", certId: c.id, title: c.title };
       certGroup.add(faceMesh);
 
       this.roomGroup.add(certGroup);
@@ -1036,87 +1084,121 @@ class Battlestation3DScene {
     });
   }
 
-  createCertificateTexture(title, issuer, year, detail, accentHex) {
+  createCertificateTexture(c) {
     const canvas = document.createElement("canvas");
     canvas.width = 512;
     canvas.height = 680;
     const ctx = canvas.getContext("2d");
 
-    // Warm ivory/cream parchment background
-    const bg = ctx.createLinearGradient(0, 0, 0, 680);
-    bg.addColorStop(0, "#fdfbf7");
-    bg.addColorStop(1, "#f3ede0");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 512, 680);
+    if (c.style === "cyber") {
+      // Dark Tech Certificate Theme (ML & AI Internship)
+      const bg = ctx.createLinearGradient(0, 0, 0, 680);
+      bg.addColorStop(0, "#090f1f");
+      bg.addColorStop(1, "#111b33");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 680);
 
-    // Ornate double certificate border
-    ctx.strokeStyle = "#b8860b";
-    ctx.lineWidth = 8;
-    ctx.strokeRect(22, 22, 468, 636);
-    ctx.strokeStyle = "#1e293b";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(34, 34, 444, 612);
+      // Subtle grid
+      ctx.strokeStyle = "rgba(6, 182, 212, 0.12)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < 512; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 680); ctx.stroke(); }
+      for (let y = 0; y < 680; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
 
-    // Header
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#b8860b";
-    ctx.font = "700 18px 'JetBrains Mono', monospace";
-    ctx.fillText("CERTIFICATE OF ACHIEVEMENT", 256, 92);
+      ctx.strokeStyle = "#06b6d4";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(22, 22, 468, 636);
 
-    ctx.fillStyle = accentHex;
-    ctx.fillRect(156, 110, 200, 3);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#06b6d4";
+      ctx.font = "800 17px 'JetBrains Mono', monospace";
+      ctx.fillText(c.badge, 256, 92, 400);
 
-    // Presented to
-    ctx.fillStyle = "#64748b";
-    ctx.font = "600 15px 'Outfit', sans-serif";
-    ctx.fillText("PROUDLY PRESENTED TO", 256, 165);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "600 14px 'Outfit', sans-serif";
+      ctx.fillText("AWARDED TO", 256, 155, 400);
 
-    ctx.fillStyle = "#0f172a";
-    ctx.font = "900 34px 'Syne', sans-serif";
-    ctx.fillText("MOHAMED RISHAN", 256, 212);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 30px 'Syne', sans-serif";
+      ctx.fillText("MOHAMED RISHAN", 256, 202, 410);
 
-    // Certificate Title
-    ctx.fillStyle = "#334155";
-    ctx.font = "600 14px 'Outfit', sans-serif";
-    ctx.fillText("FOR EXCELLENCE IN", 256, 270);
+      ctx.fillStyle = "#06b6d4";
+      ctx.font = "800 21px 'Syne', sans-serif";
+      ctx.fillText(c.title, 256, 285, 400);
 
-    ctx.fillStyle = "#0f172a";
-    ctx.font = "800 22px 'Syne', sans-serif";
-    ctx.fillText(title, 256, 312);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "700 16px 'JetBrains Mono', monospace";
+      ctx.fillText(c.issuer, 256, 345, 400);
 
-    // Issuer & Detail
-    ctx.fillStyle = accentHex;
-    ctx.font = "800 18px 'JetBrains Mono', monospace";
-    ctx.fillText(issuer, 256, 372);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "500 14px 'Outfit', sans-serif";
+      ctx.fillText(c.detail, 256, 388, 400);
 
-    ctx.fillStyle = "#475569";
-    ctx.font = "500 15px 'Outfit', sans-serif";
-    ctx.fillText(detail, 256, 412);
+      ctx.beginPath();
+      ctx.arc(256, 515, 42, 0, Math.PI * 2);
+      ctx.fillStyle = "#06b6d4";
+      ctx.fill();
+      ctx.fillStyle = "#090f1f";
+      ctx.font = "900 16px 'JetBrains Mono', monospace";
+      ctx.fillText(c.year, 256, 521, 76);
+    } else {
+      // Parchment / Ivory Certificate Theme (Walnut Finnest & Academic Anna Univ)
+      const bg = ctx.createLinearGradient(0, 0, 0, 680);
+      bg.addColorStop(0, "#fdfbf7");
+      bg.addColorStop(1, "#f2ebdc");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 680);
 
-    // Gold Seal Emblem
-    ctx.beginPath();
-    ctx.arc(256, 515, 42, 0, Math.PI * 2);
-    ctx.fillStyle = "#d4af37";
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "#926c15";
-    ctx.stroke();
+      ctx.strokeStyle = c.style === "academic" ? "#991b1b" : "#b8860b";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(22, 22, 468, 636);
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(34, 34, 444, 612);
 
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "800 14px 'JetBrains Mono', monospace";
-    ctx.fillText(year, 256, 520);
+      ctx.textAlign = "center";
+      ctx.fillStyle = c.style === "academic" ? "#991b1b" : "#b8860b";
+      ctx.font = "800 17px 'JetBrains Mono', monospace";
+      ctx.fillText(c.badge, 256, 92, 400);
 
-    // Signature line
-    ctx.strokeStyle = "#94a3b8";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(156, 605);
-    ctx.lineTo(356, 605);
-    ctx.stroke();
+      ctx.fillStyle = c.accent;
+      ctx.fillRect(156, 110, 200, 3);
 
-    ctx.fillStyle = "#64748b";
-    ctx.font = "600 12px 'JetBrains Mono', monospace";
-    ctx.fillText("VERIFIED CREDENTIAL", 256, 625);
+      ctx.fillStyle = "#64748b";
+      ctx.font = "600 14px 'Outfit', sans-serif";
+      ctx.fillText("PROUDLY PRESENTED TO", 256, 160, 400);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 30px 'Syne', sans-serif";
+      ctx.fillText("MOHAMED RISHAN", 256, 206, 410);
+
+      ctx.fillStyle = "#334155";
+      ctx.font = "600 13px 'Outfit', sans-serif";
+      ctx.fillText("FOR COMPLETION & EXCELLENCE IN", 256, 260, 400);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 20px 'Syne', sans-serif";
+      ctx.fillText(c.title, 256, 302, 400);
+
+      ctx.fillStyle = c.accent;
+      ctx.font = "800 15px 'JetBrains Mono', monospace";
+      ctx.fillText(c.issuer, 256, 358, 400);
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "500 14px 'Outfit', sans-serif";
+      ctx.fillText(c.detail, 256, 398, 400);
+
+      ctx.beginPath();
+      ctx.arc(256, 515, 42, 0, Math.PI * 2);
+      ctx.fillStyle = c.style === "academic" ? "#991b1b" : "#d4af37";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#fbbf24";
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 12px 'JetBrains Mono', monospace";
+      ctx.fillText(c.year, 256, 520, 74);
+    }
 
     return new THREE.CanvasTexture(canvas);
   }
@@ -1530,34 +1612,104 @@ class Battlestation3DScene {
     this.monitorScreenMesh.userData = { type: "monitor" };
     this.roomGroup.add(this.monitorScreenMesh);
 
-    // 3. Mechanical Backlit RGB Keyboard
-    const kbGeo = new THREE.BoxGeometry(1.8, 0.08, 0.7);
-    const kbMat = new THREE.MeshStandardMaterial({ color: 0x0b0c14, roughness: 0.3 });
-    const keyboard = new THREE.Mesh(kbGeo, kbMat);
-    keyboard.position.set(-0.2, 2.82, -1.8);
-    keyboard.castShadow = true;
-    this.roomGroup.add(keyboard);
+    // 3. Real Mechanical RGB Keyboard (Anodized Frame + Individual Keycaps + Wrist Rest)
+    const kbGroup = new THREE.Group();
+    kbGroup.position.set(-0.2, 2.81, -1.8);
+    kbGroup.rotation.x = 0.05;
 
-    // Glowing RGB Key Matrix
-    const keysGeo = new THREE.BoxGeometry(1.68, 0.04, 0.58);
+    const kbFrame = new THREE.Mesh(
+      new THREE.BoxGeometry(1.86, 0.06, 0.72),
+      new THREE.MeshStandardMaterial({ color: 0x11131d, roughness: 0.3, metalness: 0.7 })
+    );
+    kbFrame.castShadow = true;
+    kbGroup.add(kbFrame);
+
+    // Ergonomic padded wrist rest
+    const wristRest = new THREE.Mesh(
+      new THREE.BoxGeometry(1.84, 0.04, 0.24),
+      new THREE.MeshStandardMaterial({ color: 0x181a28, roughness: 0.75 })
+    );
+    wristRest.position.set(0, -0.01, 0.50);
+    kbGroup.add(wristRest);
+
+    // Glowing RGB Backlight Plate under keycaps
     const keysMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       emissive: 0xa855f7,
       emissiveIntensity: 0.9
     });
-    this.keyMatrixMesh = new THREE.Mesh(keysGeo, keysMat);
-    this.keyMatrixMesh.position.set(0, 0.05, 0);
-    keyboard.add(this.keyMatrixMesh);
+    this.keyMatrixMesh = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.02, 0.62), keysMat);
+    this.keyMatrixMesh.position.set(0, 0.032, 0);
+    kbGroup.add(this.keyMatrixMesh);
 
-    // 4. Optical Gaming Mouse
-    const mouseGeo = new THREE.BoxGeometry(0.24, 0.1, 0.4);
-    const mouseMat = new THREE.MeshStandardMaterial({
-      color: 0x0f111a,
-      emissive: 0xec4899,
-      emissiveIntensity: 0.45
+    // Individual Sculpted 3D Keycaps (5 staggered rows + Spacebar + Accent Esc)
+    const keycapMat = new THREE.MeshStandardMaterial({ color: 0x1b1e2c, roughness: 0.42, metalness: 0.15 });
+    const escMat = new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.35, emissive: 0xec4899, emissiveIntensity: 0.25 });
+    const keyGeo = new THREE.BoxGeometry(0.088, 0.036, 0.088);
+
+    for (let r = 0; r < 5; r++) {
+      const kz = -0.23 + r * 0.115;
+      const cols = r === 4 ? 10 : 14;
+      for (let c = 0; c < cols; c++) {
+        if (r === 4 && c >= 3 && c <= 6) {
+          if (c === 3) {
+            const spacebar = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.036, 0.088), keycapMat);
+            spacebar.position.set(-0.04, 0.055, kz);
+            kbGroup.add(spacebar);
+          }
+          continue;
+        }
+        const kx = -0.76 + c * 0.116 + (r % 2 === 1 ? 0.02 : 0);
+        const isEsc = (r === 0 && c === 0);
+        const cap = new THREE.Mesh(keyGeo, isEsc ? escMat : keycapMat);
+        cap.position.set(kx, 0.055, kz);
+        kbGroup.add(cap);
+      }
+    }
+    this.roomGroup.add(kbGroup);
+
+    // Desk Mousepad + Real Sculpted Ergonomic Gaming Mouse
+    const mousepad = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 0.014, 1.15),
+      new THREE.MeshStandardMaterial({ color: 0x0b0d14, roughness: 0.85 })
+    );
+    mousepad.position.set(0.18, 2.785, -1.78);
+    mousepad.receiveShadow = true;
+    this.roomGroup.add(mousepad);
+
+    this.mouseMesh = new THREE.Group();
+    this.mouseMesh.position.set(0.95, 2.795, -1.78);
+
+    const mouseShellMat = new THREE.MeshStandardMaterial({ color: 0x131622, roughness: 0.28, metalness: 0.25 });
+    const mouseRgbMat = new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0xec4899, emissiveIntensity: 0.85 });
+
+    // Ergonomic sculpted dome body
+    const mouseBody = new THREE.Mesh(new THREE.SphereGeometry(0.135, 18, 14), mouseShellMat);
+    mouseBody.scale.set(0.95, 0.52, 1.52);
+    mouseBody.position.set(0, 0.045, 0.02);
+    mouseBody.castShadow = true;
+    this.mouseMesh.add(mouseBody);
+
+    // Left & Right Click Paddles
+    [-0.055, 0.055].forEach(px => {
+      const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.02, 0.17), mouseShellMat);
+      paddle.position.set(px, 0.082, -0.09);
+      paddle.rotation.x = 0.22;
+      this.mouseMesh.add(paddle);
     });
-    this.mouseMesh = new THREE.Mesh(mouseGeo, mouseMat);
-    this.mouseMesh.position.set(0.95, 2.83, -1.78);
+
+    // Ribbed Glowing Scroll Wheel
+    const scrollWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.022, 14), mouseRgbMat);
+    scrollWheel.rotation.z = Math.PI / 2;
+    scrollWheel.position.set(0, 0.095, -0.10);
+    this.mouseMesh.add(scrollWheel);
+
+    // Subtle RGB Underglow Base Rim
+    const mouseRim = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.012, 20), mouseRgbMat);
+    mouseRim.scale.set(0.95, 1, 1.5);
+    mouseRim.position.set(0, 0.008, 0.02);
+    this.mouseMesh.add(mouseRim);
+
     this.roomGroup.add(this.mouseMesh);
 
     // 5. Digital LED Clock on Left of Desk
@@ -1739,6 +1891,242 @@ class Battlestation3DScene {
     const thumbY = 52 + scrollRatio * (h - 64 - 90);
     ctx.fillStyle = "#a855f7";
     ctx.fillRect(w - 14, thumbY, 6, 90);
+  }
+
+  drawPhotoshopScreen(t) {
+    const ctx = this.monitorCanvas.getContext("2d");
+    const w = this.monitorCanvas.width;
+    const h = this.monitorCanvas.height;
+
+    // Dark Adobe Photoshop Workspace
+    ctx.fillStyle = "#1e1e1e";
+    ctx.fillRect(0, 0, w, h);
+
+    // Top Menu Bar
+    ctx.fillStyle = "#2b2b2b";
+    ctx.fillRect(0, 0, w, 38);
+    ctx.fillStyle = "#31a8ff";
+    ctx.fillRect(14, 7, 24, 24);
+    ctx.fillStyle = "#001e36";
+    ctx.font = "900 14px 'Outfit', sans-serif";
+    ctx.fillText("Ps", 18, 24);
+
+    ctx.fillStyle = "#cccccc";
+    ctx.font = "600 13px 'JetBrains Mono', monospace";
+    ctx.fillText("Adobe Photoshop 2026  —  poster_cyber_wave.psd @ 100% (RGB/8)", 52, 24);
+
+    // Left Toolbar
+    ctx.fillStyle = "#262626";
+    ctx.fillRect(0, 38, 48, h - 38);
+    const activeTool = Math.floor(t * 0.8) % 6;
+    for (let i = 0; i < 8; i++) {
+      ctx.fillStyle = i === activeTool ? "#31a8ff" : "#3a3a3a";
+      ctx.fillRect(10, 56 + i * 44, 28, 28);
+    }
+
+    // Right Layers Panel
+    ctx.fillStyle = "#252525";
+    ctx.fillRect(w - 230, 38, 230, h - 38);
+    ctx.fillStyle = "#333333";
+    ctx.fillRect(w - 230, 38, 230, 32);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "700 13px 'JetBrains Mono', monospace";
+    ctx.fillText("LAYERS", w - 212, 59);
+
+    const layers = [
+      { name: "Neon_Typography_FX", col: "#ec4899" },
+      { name: "Cyber_Glow_Rim", col: "#31a8ff" },
+      { name: "Vector_Subject_Art", col: "#a855f7" },
+      { name: "Color_Lookup_LUT", col: "#10b981" },
+      { name: "Dark_Grid_BG", col: "#64748b" }
+    ];
+    layers.forEach((ly, idx) => {
+      const lyY = 82 + idx * 46;
+      const isSel = idx === (Math.floor(t * 0.5) % layers.length);
+      ctx.fillStyle = isSel ? "#383838" : "#2c2c2c";
+      ctx.fillRect(w - 220, lyY, 210, 38);
+      ctx.fillStyle = ly.col;
+      ctx.fillRect(w - 212, lyY + 8, 22, 22);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "500 12px 'JetBrains Mono', monospace";
+      ctx.fillText(ly.name, w - 180, lyY + 23);
+    });
+
+    // Center Poster Artboard (live designing!)
+    const artX = 270;
+    const artY = 66;
+    const artW = 310;
+    const artH = 445;
+    const pGrad = ctx.createLinearGradient(artX, artY, artX + artW, artY + artH);
+    pGrad.addColorStop(0, "#09061a");
+    pGrad.addColorStop(1, "#2a0845");
+    ctx.fillStyle = pGrad;
+    ctx.fillRect(artX, artY, artW, artH);
+    ctx.strokeStyle = "#31a8ff";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(artX, artY, artW, artH);
+
+    // Animated Poster Elements appearing & pulsing
+    const pulse = Math.sin(t * 3.0) * 14;
+    ctx.beginPath();
+    ctx.arc(artX + 155, artY + 190, 82 + pulse * 0.3, 0, Math.PI * 2);
+    ctx.strokeStyle = "#06b6d4";
+    ctx.lineWidth = 5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(artX + 155, artY + 190, 54, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(236, 72, 153, 0.75)";
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 32px 'Syne', sans-serif";
+    ctx.fillText("CYBER WAVE", artX + 36, artY + 345);
+    ctx.fillStyle = "#31a8ff";
+    ctx.font = "700 14px 'JetBrains Mono', monospace";
+    ctx.fillText("DESIGN BY MOHAMED RISHAN", artX + 42, artY + 375);
+
+    // Moving Pen/Brush Cursor on Poster
+    const cx = artX + 155 + Math.cos(t * 2.2) * 75;
+    const cy = artY + 190 + Math.sin(t * 2.8) * 75;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  drawAfterEffectsScreen(t) {
+    const ctx = this.monitorCanvas.getContext("2d");
+    const w = this.monitorCanvas.width;
+    const h = this.monitorCanvas.height;
+
+    // Dark Adobe After Effects Workspace
+    ctx.fillStyle = "#16161d";
+    ctx.fillRect(0, 0, w, h);
+
+    // Top Bar
+    ctx.fillStyle = "#23232e";
+    ctx.fillRect(0, 0, w, 38);
+    ctx.fillStyle = "#9999ff";
+    ctx.fillRect(14, 7, 24, 24);
+    ctx.fillStyle = "#00005b";
+    ctx.font = "900 14px 'Outfit', sans-serif";
+    ctx.fillText("Ae", 17, 24);
+
+    ctx.fillStyle = "#d4d4e8";
+    ctx.font = "600 13px 'JetBrains Mono', monospace";
+    ctx.fillText("Adobe After Effects 2026  —  commercial_motion_reel.aep", 52, 24);
+
+    // Left Effect Controls Panel
+    ctx.fillStyle = "#1d1d26";
+    ctx.fillRect(0, 38, 220, 310);
+    ctx.fillStyle = "#9999ff";
+    ctx.font = "700 12px 'JetBrains Mono', monospace";
+    ctx.fillText("EFFECT CONTROLS", 14, 62);
+    ["Motion_Blur: ON", "Glow_Radius: 48px", "Kinetic_Scale: 112%", "Audio_Sync: 60FPS"].forEach((ef, i) => {
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "500 12px 'JetBrains Mono', monospace";
+      ctx.fillText(ef, 14, 96 + i * 32);
+    });
+
+    // Center Composition Viewport (live animated video preview)
+    const compX = 240;
+    const compY = 52;
+    const compW = 540;
+    const compH = 285;
+    ctx.fillStyle = "#080514";
+    ctx.fillRect(compX, compY, compW, compH);
+    ctx.strokeStyle = "#9999ff";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(compX, compY, compW, compH);
+
+    // Kinetic Motion Graphics Preview inside Composition
+    const midX = compX + compW / 2;
+    const midY = compY + compH / 2;
+    for (let r = 0; r < 3; r++) {
+      ctx.beginPath();
+      const rad = 40 + r * 30 + Math.sin(t * 4 + r) * 10;
+      ctx.arc(midX, midY, rad, t * (r + 1), t * (r + 1) + Math.PI * 1.3);
+      ctx.strokeStyle = r === 0 ? "#06b6d4" : r === 1 ? "#ec4899" : "#9999ff";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 28px 'Syne', sans-serif";
+    ctx.fillText("RISHAN MOTION", midX, midY + 8);
+    ctx.textAlign = "left";
+
+    // Bottom Timeline & Keyframes Panel
+    const tlY = 354;
+    ctx.fillStyle = "#1b1b24";
+    ctx.fillRect(0, tlY, w, h - tlY);
+    ctx.fillStyle = "#282836";
+    ctx.fillRect(0, tlY, w, 28);
+    ctx.fillStyle = "#9999ff";
+    ctx.font = "700 12px 'JetBrains Mono', monospace";
+    ctx.fillText("TIMELINE // 00:00:04:18 (60 FPS)", 16, tlY + 19);
+
+    const trackColors = ["#ec4899", "#06b6d4", "#a855f7", "#f59e0b"];
+    trackColors.forEach((tc, i) => {
+      const ty = tlY + 42 + i * 40;
+      ctx.fillStyle = "#262632";
+      ctx.fillRect(16, ty, 200, 28);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "600 11px 'JetBrains Mono', monospace";
+      ctx.fillText(`Layer_0${i + 1}_Motion`, 26, ty + 18);
+
+      // Timeline bar
+      ctx.fillStyle = tc;
+      ctx.fillRect(230 + i * 45, ty + 4, 520 - i * 40, 20);
+    });
+
+    // Moving Red/Cyan Playhead scrubbing across timeline
+    const playX = 230 + ((t * 95) % (w - 260));
+    ctx.strokeStyle = "#ef4444";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(playX, tlY + 28);
+    ctx.lineTo(playX, h);
+    ctx.stroke();
+  }
+
+  drawAppTransitionScreen(label) {
+    const ctx = this.monitorCanvas.getContext("2d");
+    const w = this.monitorCanvas.width;
+    const h = this.monitorCanvas.height;
+
+    ctx.fillStyle = "#080614";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#a855f7";
+    ctx.font = "800 26px 'JetBrains Mono', monospace";
+    ctx.fillText(label, w / 2, h / 2 - 10);
+
+    ctx.fillStyle = "#64748b";
+    ctx.font = "600 14px 'JetBrains Mono', monospace";
+    ctx.fillText("CREATIVE_OS // TASK SWITCHER", w / 2, h / 2 + 26);
+    ctx.textAlign = "left";
+  }
+
+  switchMonitorToPortfolio(onReady) {
+    if (this.activeApp === "portfolio") {
+      this.appCycleTimer = 0;
+      if (onReady) onReady();
+      return;
+    }
+    const prevName = this.activeApp === "photoshop" ? "PHOTOSHOP" : "AFTER EFFECTS";
+    this.forcedAppTransition = `CLOSING ${prevName}  →  OPENING PORTFOLIO...`;
+    setTimeout(() => {
+      this.forcedAppTransition = null;
+      this.activeApp = "portfolio";
+      this.appCycleTimer = 0;
+      this.updateMonitorScreenCanvas(0);
+      if (this.monitorTexture) this.monitorTexture.needsUpdate = true;
+      if (onReady) onReady();
+    }, 550);
   }
 
   updateClockTexture() {
@@ -3038,7 +3426,9 @@ class Battlestation3DScene {
   onWindowResize() {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
-    this.camera.aspect = this.width / this.height;
+    const aspect = this.width / Math.max(1, this.height);
+    this.camera.aspect = aspect;
+    this.camera.fov = aspect < 1.3 ? Math.min(78, 48 / Math.max(aspect * 0.88, 0.55)) : 48;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(this.width, this.height);
   }
@@ -3393,14 +3783,36 @@ class Battlestation3DScene {
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // 14. MONITOR PORTFOLIO SCROLLING (synced with boy browsing)
+    // 14. MONITOR APP CYCLE (15s Portfolio -> 15s Photoshop -> 15s After Effects)
     // ──────────────────────────────────────────────────────────────────────────
     this.monitorScanlineOffset = (this.monitorScanlineOffset + delta * 60) % this.monitorCanvas.height;
+    this.appCycleTimer = (this.appCycleTimer + delta) % 45.0;
     this.monitorScrollTimer = (this.monitorScrollTimer || 0) + delta;
+
     if (this.monitorScrollTimer >= 0.065) {
       this.monitorScrollTimer = 0;
-      const scrollY = (Math.sin(elapsedTime * 0.9 - Math.PI / 2) * 0.5 + 0.5) * 260;
-      this.updateMonitorScreenCanvas(scrollY);
+      if (this.forcedAppTransition) {
+        this.drawAppTransitionScreen(this.forcedAppTransition);
+      } else {
+        const ct = this.appCycleTimer;
+        if (ct < 14.3) {
+          this.activeApp = "portfolio";
+          const scrollY = (Math.sin(elapsedTime * 0.9 - Math.PI / 2) * 0.5 + 0.5) * 260;
+          this.updateMonitorScreenCanvas(scrollY);
+        } else if (ct < 15.0) {
+          this.drawAppTransitionScreen("CLOSING PORTFOLIO  →  OPENING PHOTOSHOP...");
+        } else if (ct < 29.3) {
+          this.activeApp = "photoshop";
+          this.drawPhotoshopScreen(elapsedTime);
+        } else if (ct < 30.0) {
+          this.drawAppTransitionScreen("CLOSING PHOTOSHOP  →  OPENING AFTER EFFECTS...");
+        } else if (ct < 44.3) {
+          this.activeApp = "aftereffects";
+          this.drawAfterEffectsScreen(elapsedTime);
+        } else {
+          this.drawAppTransitionScreen("CLOSING AFTER EFFECTS  →  OPENING PORTFOLIO...");
+        }
+      }
       if (this.monitorTexture) this.monitorTexture.needsUpdate = true;
     }
 
