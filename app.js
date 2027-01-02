@@ -1010,6 +1010,17 @@ document.addEventListener("DOMContentLoaded", () => {
         scene3D.triggerBoyReachForCpu(() => {
           setCameraView("cpu");
         });
+      } else if (type === "printer") {
+        audio.playKeyClack();
+        scene3D.triggerPrinterPrintCv(() => {
+          audio.playChime();
+          const link = document.createElement("a");
+          link.href = "assets/Rishan_Resume.pdf";
+          link.download = "Rishan_Graphic_Designer_Resume.pdf";
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        });
       } else if (type === "certificate") {
         const certId = hit.userData.certId || "cert-1";
         const cert = CERTIFICATES_DATA[certId] || CERTIFICATES_DATA["cert-1"];

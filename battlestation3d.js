@@ -1401,6 +1401,210 @@ class Battlestation3DScene {
     const plant = new THREE.Mesh(plantGeo, plantMat);
     plant.position.set(-7.1, 2.8, -2.2);
     this.roomGroup.add(plant);
+
+    // 3. Studio Printer on Top of Bookcase Shelf (y=4.00) — Click to Print & Download CV
+    this.buildPrinterAboveShelf();
+  }
+
+  buildPrinterAboveShelf() {
+    this.printerGroup = new THREE.Group();
+    this.printerGroup.position.set(-5.85, 4.00, -2.10);
+    this.printerGroup.rotation.y = 0.16;
+
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x181a28, roughness: 0.35, metalness: 0.25 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0x0b0c14, roughness: 0.3, metalness: 0.7 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 });
+
+    // Main Printer Chassis
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.52, 1.02), bodyMat);
+    body.position.set(0, 0.26, 0);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    body.userData = { type: "printer" };
+    this.printerGroup.add(body);
+
+    // Top Scanner Lid
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.50, 0.08, 0.94), accentMat);
+    lid.position.set(0, 0.55, 0);
+    lid.castShadow = true;
+    lid.userData = { type: "printer" };
+    this.printerGroup.add(lid);
+
+    // Rear Paper Input Tray + Blank Paper Stack
+    const rearTray = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.38, 0.06), trimMat);
+    rearTray.position.set(0, 0.62, -0.36);
+    rearTray.rotation.x = -0.22;
+    this.printerGroup.add(rearTray);
+
+    const paperStack = new THREE.Mesh(
+      new THREE.BoxGeometry(0.76, 0.34, 0.05),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 })
+    );
+    paperStack.position.set(0, 0.64, -0.33);
+    paperStack.rotation.x = -0.22;
+    this.printerGroup.add(paperStack);
+
+    // Front Output Slot & Tray Lip
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.09, 0.12), trimMat);
+    slot.position.set(0, 0.22, 0.48);
+    this.printerGroup.add(slot);
+
+    const outTray = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.03, 0.42), trimMat);
+    outTray.position.set(0, 0.14, 0.68);
+    outTray.rotation.x = 0.08;
+    outTray.userData = { type: "printer" };
+    this.printerGroup.add(outTray);
+
+    // Front Control Panel + Glowing "PRINT CV" Button
+    const panelCanvas = document.createElement("canvas");
+    panelCanvas.width = 256;
+    panelCanvas.height = 64;
+    const pctx = panelCanvas.getContext("2d");
+    pctx.fillStyle = "#090d16";
+    pctx.fillRect(0, 0, 256, 64);
+    pctx.strokeStyle = "#10b981";
+    pctx.lineWidth = 3;
+    pctx.strokeRect(4, 4, 248, 56);
+    pctx.fillStyle = "#10b981";
+    pctx.font = "800 22px 'JetBrains Mono', monospace";
+    pctx.textAlign = "center";
+    pctx.fillText("PRINT CV", 128, 40);
+
+    const panelTex = new THREE.CanvasTexture(panelCanvas);
+    const panel = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.52, 0.13),
+      new THREE.MeshBasicMaterial({ map: panelTex })
+    );
+    panel.position.set(0.38, 0.41, 0.515);
+    panel.userData = { type: "printer" };
+    this.printerGroup.add(panel);
+
+    this.printerLedMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+    const ledDot = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), this.printerLedMat);
+    ledDot.position.set(-0.56, 0.41, 0.515);
+    ledDot.userData = { type: "printer" };
+    this.printerGroup.add(ledDot);
+
+    // Animated Printed Resume Paper Sheet (slides out when clicked!)
+    const resumeTex = this.createMiniResumeTexture();
+    const paperGeo = new THREE.PlaneGeometry(0.72, 0.92);
+    paperGeo.translate(0, 0, 0);
+    this.printedResumeMesh = new THREE.Mesh(
+      paperGeo,
+      new THREE.MeshStandardMaterial({
+        map: resumeTex,
+        side: THREE.DoubleSide,
+        roughness: 0.75
+      })
+    );
+    this.printedResumeMesh.rotation.x = -Math.PI / 2 + 0.18;
+    this.printedResumeMesh.position.set(0, 0.21, 0.22);
+    this.printedResumeMesh.scale.set(1, 0.05, 1);
+    this.printedResumeMesh.visible = false;
+    this.printerGroup.add(this.printedResumeMesh);
+
+    this.isPrinting = false;
+    this.roomGroup.add(this.printerGroup);
+  }
+
+  createMiniResumeTexture() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 340;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, 256, 340);
+
+    // Header bar
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, 256, 62);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 18px 'Syne', sans-serif";
+    ctx.fillText("MOHAMED RISHAN", 16, 28);
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "700 9px 'JetBrains Mono', monospace";
+    ctx.fillText("GRAPHIC | UI/UX | MOTION", 16, 46);
+
+    // Resume lines
+    const sections = [
+      { y: 86, title: "EXPERIENCE" },
+      { y: 158, title: "EDUCATION" },
+      { y: 224, title: "SKILLS & TOOLS" }
+    ];
+    sections.forEach(s => {
+      ctx.fillStyle = "#0284c7";
+      ctx.font = "800 10px 'JetBrains Mono', monospace";
+      ctx.fillText(s.title, 16, s.y);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(16, s.y + 10, 210, 5);
+      ctx.fillRect(16, s.y + 22, 185, 5);
+      ctx.fillRect(16, s.y + 34, 198, 5);
+    });
+
+    return new THREE.CanvasTexture(canvas);
+  }
+
+  triggerPrinterPrintCv(onDone) {
+    if (this.isPrinting || !this.printedResumeMesh) return;
+    this.isPrinting = true;
+
+    this.printedResumeMesh.visible = true;
+    this.printedResumeMesh.position.set(0, 0.21, 0.25);
+    this.printedResumeMesh.scale.set(1, 0.05, 1);
+
+    const tl = gsap.timeline();
+
+    // Status LED flashes cyan while printing + subtle mechanical nudge
+    tl.add(() => {
+      if (this.printerLedMat) this.printerLedMat.color.setHex(0x06b6d4);
+    });
+    tl.to(this.printerGroup.position, {
+      y: 4.015,
+      duration: 0.08,
+      repeat: 5,
+      yoyo: true,
+      ease: "sine.inOut"
+    });
+
+    // Paper slides smoothly out of the printer front tray
+    tl.to(this.printedResumeMesh.position, {
+      z: 0.82,
+      y: 0.17,
+      duration: 1.15,
+      ease: "power2.out"
+    }, "<0.1");
+
+    tl.to(this.printedResumeMesh.scale, {
+      y: 1.0,
+      duration: 1.15,
+      ease: "power2.out"
+    }, "<");
+
+    // Trigger Resume PDF download once printed!
+    tl.add(() => {
+      if (this.printerLedMat) this.printerLedMat.color.setHex(0x10b981);
+      if (onDone) onDone();
+    });
+
+    // Keep printed paper visible briefly, then tuck back cleanly
+    tl.to(this.printedResumeMesh.position, {
+      z: 0.25,
+      y: 0.21,
+      duration: 0.5,
+      delay: 1.6,
+      ease: "power2.in"
+    });
+    tl.to(this.printedResumeMesh.scale, {
+      y: 0.05,
+      duration: 0.5,
+      ease: "power2.in"
+    }, "<");
+
+    tl.add(() => {
+      this.printedResumeMesh.visible = false;
+      this.isPrinting = false;
+    });
   }
 
   createBookPagesTexture() {
