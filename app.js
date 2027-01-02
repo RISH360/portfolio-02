@@ -12,9 +12,9 @@ const PROJECTS_DATA = {
     bookTitle: "BOOK 01 // MOBILE DESIGN",
     pages: [
       {
-        title: "KICKOFF — LIVE MATCH TELEMETRY",
+        title: "KICKOFF — SPORTS LEAGUE & TACTICAL PITCH",
         tagline: "High-fidelity live match telemetry and dark mode sports UI screen",
-        cover: "assets/portfolio/mobile-ui-cookies3.png",
+        cover: "assets/workbanner01.png",
         category: "MOBILE DESIGN // KICKOFF APP",
         caseNumber: "MOBILE // 01",
         metrics: [
@@ -22,41 +22,21 @@ const PROJECTS_DATA = {
           { val: "DARK UI", lbl: "HIGH CONTRAST" },
           { val: "2026", lbl: "YEAR" }
         ],
-        desc: "Real-time football match telemetry interface engineered for modern leagues, managers, and sports analysts with instant player heatmaps and live score feeds.",
+        desc: "Comprehensive digital product designed for modern football leagues, managers, and sports analysts. Features real-time match statistics, player telemetry cards, and live tactical formation boards (4-3-3, 4-2-3-1).",
         deliverables: [
           "Complete High-Fidelity Figma Mobile App System (120+ Components)",
           "Dark Mode Contrast Architecture & Accessibility Standards",
-          "Live Match Telemetry Cards & Player Stat Overlays",
+          "Interactive Tactical Pitch Vector Formation Tokens",
           "Micro-Interactions and Sound-Synced Transitions"
         ],
         tags: ["Figma", "iOS UI", "Dark Theme", "Sports UI"]
       },
       {
-        title: "KICKOFF — TACTICAL PITCH BOARD",
-        tagline: "Interactive tactical pitch formation and player stats mobile view",
-        cover: "assets/portfolio/mobile-ui-cookies2.png",
-        category: "MOBILE DESIGN // KICKOFF APP",
-        caseNumber: "MOBILE // 02",
-        metrics: [
-          { val: "4-3-3", lbl: "TACTICAL FORMATIONS" },
-          { val: "VECTOR", lbl: "PITCH TOKENS" },
-          { val: "FIGMA", lbl: "PROTOTYPE" }
-        ],
-        desc: "Interactive tactical formation board (4-3-3, 4-2-3-1) with drag-and-drop player positioning, custom pitch vector visualization, and match-day lineup sharing.",
-        deliverables: [
-          "Interactive Tactical Pitch Vector Formation Tokens",
-          "Real-Time Player Substitution & Role Indicators",
-          "Responsive Mobile Layout for Coach & Analyst Workflows",
-          "Component-Driven Auto-Layout System"
-        ],
-        tags: ["Figma", "Prototyping", "Sports UI", "Adobe Illustrator"]
-      },
-      {
         title: "COOKIES — BAKERY & ORDERING APP",
         tagline: "Warm, conversion-focused bakery and food delivery mobile app interface",
-        cover: "assets/portfolio/mobile-ui-cookies.png",
+        cover: "assets/workbanner02.png",
         category: "MOBILE DESIGN // COOKIES EXPRESS",
-        caseNumber: "MOBILE // 03",
+        caseNumber: "MOBILE // 02",
         metrics: [
           { val: "+42%", lbl: "BOOKING CONVERSION" },
           { val: "1-TAP", lbl: "CHECKOUT FLOW" },
@@ -76,7 +56,7 @@ const PROJECTS_DATA = {
         tagline: "All-in-one digital garage application for vehicle documents & service tracking",
         cover: "assets/portfolio/workbanner05.png",
         category: "MOBILE DESIGN // MOTOVAULT",
-        caseNumber: "MOBILE // 04",
+        caseNumber: "MOBILE // 03",
         metrics: [
           { val: "DIGITAL", lbl: "GARAGE WALLET" },
           { val: "AUTO", lbl: "SERVICE ALERTS" },
@@ -100,7 +80,7 @@ const PROJECTS_DATA = {
       {
         title: "KICKOFF WEB — SPORTS PORTAL",
         tagline: "Live fixtures, league tables, and sports analytics web dashboard",
-        cover: "assets/portfolio/web-ui-kickoff.jpg",
+        cover: "assets/images/workbanner04.png",
         category: "WEB DESIGN // SPORTS PORTALS",
         caseNumber: "WEB // 01",
         metrics: [
@@ -120,7 +100,7 @@ const PROJECTS_DATA = {
       {
         title: "ARSENAL FC — MATCHDAY WEB HUB",
         tagline: "Immersive club matchday hub featuring fixtures, player spotlights & editorial storytelling",
-        cover: "assets/portfolio/web-ui-arsenal.png",
+        cover: "assets/workbanner03.png",
         category: "WEB DESIGN // SPORTS PORTALS",
         caseNumber: "WEB // 02",
         metrics: [
@@ -1021,17 +1001,15 @@ document.addEventListener("DOMContentLoaded", () => {
         triggerBoyReachAndOpen(hit.userData.bookId);
       } else if (type === "monitor") {
         setCameraView("monitor");
-      } else if (type === "cpuPanel") {
+      } else if (type === "cpuPanel" || type === "cpu") {
+        isTurboFans = true;
+        scene3D.fanSpeed = 0.48;
+        if (btnFanBoost) btnFanBoost.classList.add("boost");
+        if (fanLabel) fanLabel.textContent = "FANS: TURBO";
         audio.playChime();
         scene3D.triggerBoyReachForCpu(() => {
           setCameraView("cpu");
         });
-      } else if (type === "cpu") {
-        isTurboFans = !isTurboFans;
-        scene3D.fanSpeed = isTurboFans ? 0.48 : 0.08;
-        if (btnFanBoost) btnFanBoost.classList.toggle("boost", isTurboFans);
-        if (fanLabel) fanLabel.textContent = isTurboFans ? "FANS: TURBO" : "FANS: HIGH";
-        audio.playNeonSwitch();
       } else if (type === "certificate") {
         const certId = hit.userData.certId || "cert-1";
         const cert = CERTIFICATES_DATA[certId] || CERTIFICATES_DATA["cert-1"];

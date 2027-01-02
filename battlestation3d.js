@@ -522,14 +522,15 @@ class Battlestation3DScene {
     ctx.stroke();
 
     // Big Headline
-    ctx.font = "900 110px 'Syne', sans-serif";
+    ctx.font = "900 104px 'Syne', sans-serif";
     ctx.fillStyle = "#ffffff";
-    ctx.fillText("UI / UX", 80, 245);
+    ctx.fillText("UI / UX", 80, 245, 864);
 
+    ctx.font = "900 96px 'Syne', sans-serif";
     ctx.fillStyle = "#ec4899";
     ctx.shadowColor = "rgba(236, 72, 153, 0.65)";
     ctx.shadowBlur = 24;
-    ctx.fillText("DESIGNER", 80, 355);
+    ctx.fillText("DESIGNER", 80, 352, 864);
     ctx.shadowBlur = 0;
 
     ctx.font = "600 24px 'JetBrains Mono', monospace";
@@ -959,22 +960,7 @@ class Battlestation3DScene {
       this.posters.push(artMesh);
     });
 
-    // Floating Shelf on the Left with Plants and Collectible Toys
-    const shelfGeo = new THREE.BoxGeometry(3.6, 0.12, 0.9);
-    const shelfMat = new THREE.MeshStandardMaterial({ color: 0x121420, roughness: 0.4 });
-    const shelf = new THREE.Mesh(shelfGeo, shelfMat);
-    shelf.position.set(-8.2, 5.8, -4.5);
-    shelf.castShadow = true;
-    this.roomGroup.add(shelf);
-
-    // Shelf LED Strip
-    const shelfLedGeo = new THREE.BoxGeometry(3.6, 0.04, 0.04);
-    const shelfLedMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4 });
-    const shelfLed = new THREE.Mesh(shelfLedGeo, shelfLedMat);
-    shelfLed.position.set(-8.2, 5.72, -4.04);
-    this.roomGroup.add(shelfLed);
-
-    // 3 Distinctly Framed Certificates on Left Wall above Floating Shelf
+    // 3 Distinctly Framed Certificates on Left Wall
     const certSpecs = [
       {
         id: "cert-1",
@@ -2813,8 +2799,8 @@ class Battlestation3DScene {
     // ========================================================================
     this.leftShoulderGroup.position.set(-0.52, 1.04, 0.02);
 
-    const leftElbowLocal = new THREE.Vector3(-0.08, -0.22, -0.34);
-    const leftWristLocal = new THREE.Vector3(0.24, 0.16, -0.70);
+    const leftElbowLocal = new THREE.Vector3(-0.08, -0.44, -0.42);
+    const leftWristLocal = new THREE.Vector3(0.32, 0.09, -0.82);
 
     // Organic tapered upper-arm sleeve (shoulder -> elbow)
     this.leftUpperArm = this.createOrganicLimb(
@@ -2867,8 +2853,8 @@ class Battlestation3DScene {
     // ========================================================================
     this.rightShoulderGroup.position.set(0.52, 1.04, 0.02);
 
-    const rightElbowLocal = new THREE.Vector3(0.14, -0.22, -0.34);
-    const rightWristLocal = new THREE.Vector3(0.24, 0.16, -0.74);
+    const rightElbowLocal = new THREE.Vector3(0.18, -0.44, -0.42);
+    const rightWristLocal = new THREE.Vector3(0.25, 0.13, -0.80);
 
     this.rightUpperArm = this.createOrganicLimb(
       new THREE.Vector3(0, 0, 0),
@@ -3822,6 +3808,36 @@ class Battlestation3DScene {
     if (Math.floor(elapsedTime) !== Math.floor(elapsedTime - delta)) {
       this.updateClockTexture();
       if (this.clockTexture) this.clockTexture.needsUpdate = true;
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // 15B. BOOK ATTENTION HIGHLIGHT (cascading wave every 3s, 0.1s delay per book)
+    // ──────────────────────────────────────────────────────────────────────────
+    if (!this.isReaching && this.projectBooks.length > 0) {
+      const cyclePos = elapsedTime % 3.0;
+      const pulseDur = 0.45;
+
+      this.projectBooks.forEach((book, idx) => {
+        const startT = idx * 0.1;
+        const localT = cyclePos - startT;
+        const pulse = (localT >= 0 && localT <= pulseDur) ? Math.sin((localT / pulseDur) * Math.PI) : 0;
+
+        const base = book.userData.basePos;
+        const spine = book.children[0];
+        if (pulse > 0) {
+          if (spine && spine.material) spine.material.emissiveIntensity = 0.15 + pulse * 0.95;
+          if (base) {
+            book.position.z = base.z + pulse * 0.10;
+            book.position.y = base.y + pulse * 0.04;
+          }
+        } else {
+          if (spine && spine.material) spine.material.emissiveIntensity += (0.15 - spine.material.emissiveIntensity) * 0.15;
+          if (base) {
+            book.position.z += (base.z - book.position.z) * 0.15;
+            book.position.y += (base.y - book.position.y) * 0.15;
+          }
+        }
+      });
     }
 
     // ──────────────────────────────────────────────────────────────────────────
