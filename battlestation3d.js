@@ -3520,11 +3520,11 @@ class Battlestation3DScene {
   // Moon Lamp, "Design Build Innovate" Neon & White Floor Plant)
   // ==========================================================================
   buildRightStudioCornerRef() {
-    const rightCornerLight = new THREE.PointLight(0xd946ef, 3.0, 14);
+    const rightCornerLight = new THREE.PointLight(0xd946ef, 1.4, 11);
     rightCornerLight.position.set(7.75, 5.2, -1.2);
     this.roomGroup.add(rightCornerLight);
 
-    const moonLight = new THREE.PointLight(0xe9d5ff, 3.4, 11);
+    const moonLight = new THREE.PointLight(0xe9d5ff, 1.6, 8);
     moonLight.position.set(8.85, 6.45, -4.1);
     this.roomGroup.add(moonLight);
 
@@ -3672,7 +3672,7 @@ class Battlestation3DScene {
         map: worldTex,
         emissiveMap: worldTex,
         emissive: 0xf5d0fe,
-        emissiveIntensity: 1.85,
+        emissiveIntensity: 1.15,
         roughness: 0.35
       })
     );
@@ -3680,13 +3680,13 @@ class Battlestation3DScene {
     moonLamp.rotation.y = -0.6;
     moonLamp.rotation.z = 0.22;
 
-    // Bright outer light-violet/pink glow halo around the globe
+    // Soft outer light-violet/pink glow halo around the globe
     const globeHalo = new THREE.Mesh(
       new THREE.SphereGeometry(0.33, 24, 24),
       new THREE.MeshBasicMaterial({
         color: 0xe9d5ff,
         transparent: true,
-        opacity: 0.22,
+        opacity: 0.12,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
