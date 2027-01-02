@@ -173,6 +173,7 @@ class Battlestation3DScene {
     this.buildDeskSurfaceReflection();
     this.buildExtraRoomDetails();
     this.buildRightStudioCornerRef();
+    this.buildStudioCat();
 
     this.scene.add(this.roomGroup);
 
@@ -3996,8 +3997,452 @@ class Battlestation3DScene {
       blade.castShadow = true;
       lGroup.add(blade);
 
-      this.roomGroup.add(lGroup);
+    this.roomGroup.add(lGroup);
     }
+  }
+
+  // ==========================================================================
+  // ANIMATED 3D STUDIO CAT (Walks in on floor, looks up at monitor, then leaves)
+  // ==========================================================================
+  // ==========================================================================
+  // ANIMATED 3D STUDIO CAT (Sculpted feline anatomy + sniff, sit, watch & stretch)
+  // ==========================================================================
+  buildStudioCat() {
+    this.catGroup = new THREE.Group();
+    this.catGroup.position.set(-9.5, 0, 2.6);
+    this.catGroup.scale.set(1.22, 1.22, 1.22);
+    this.catGroup.visible = false;
+
+    // Shared lightweight materials (no dynamic PointLight for better GPU performance)
+    const furMat = new THREE.MeshStandardMaterial({ color: 0xf4a261, emissive: 0x3b1d06, emissiveIntensity: 0.22, roughness: 0.65 });
+    const stripeMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, emissive: 0x260c03, emissiveIntensity: 0.15, roughness: 0.72 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x1e293b, emissiveIntensity: 0.18, roughness: 0.55 });
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.65, roughness: 0.1 });
+    const slitMat = new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.1 });
+    const noseMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0x831843, emissiveIntensity: 0.2, roughness: 0.35 });
+    const earInnerMat = new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.55 });
+    const collarMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0xa855f7, emissiveIntensity: 0.5 });
+    const bellMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.55, metalness: 0.85, roughness: 0.2 });
+
+    this.catBodyGroup = new THREE.Group();
+    this.catGroup.add(this.catBodyGroup);
+
+    // Flexible Spine: Front Shoulder Group & Rear Hip Group for realistic twist/stretch
+    this.catFrontTorso = new THREE.Group();
+    this.catRearTorso = new THREE.Group();
+    this.catBodyGroup.add(this.catFrontTorso, this.catRearTorso);
+
+    // Sculpted Feline Torso (leaner waist, muscular shoulders & rounded haunches)
+    const torsoPts = [
+      new THREE.Vector2(0.01, -0.35),
+      new THREE.Vector2(0.135, -0.30),
+      new THREE.Vector2(0.155, -0.18),
+      new THREE.Vector2(0.118, -0.02),
+      new THREE.Vector2(0.145, 0.17),
+      new THREE.Vector2(0.125, 0.29),
+      new THREE.Vector2(0.01, 0.33)
+    ];
+    const bodyGeo = new THREE.LatheGeometry(torsoPts, 14);
+    const body = new THREE.Mesh(bodyGeo, furMat);
+    body.rotation.z = -Math.PI / 2;
+    body.scale.set(0.92, 1.0, 0.82);
+    body.position.set(0, 0.36, 0);
+    body.castShadow = true;
+    this.catBodyGroup.add(body);
+
+    // Tabby Back Stripes (shared geometry)
+    const stripeGeo = new THREE.TorusGeometry(0.132, 0.016, 5, 12, Math.PI);
+    [-0.15, -0.03, 0.09].forEach(sx => {
+      const stripe = new THREE.Mesh(stripeGeo, stripeMat);
+      stripe.rotation.y = Math.PI / 2;
+      stripe.position.set(sx, 0.37, 0);
+      this.catBodyGroup.add(stripe);
+    });
+
+    // White Chest Bib
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.125, 10, 10), whiteMat);
+    chest.scale.set(0.88, 1.15, 0.78);
+    chest.position.set(0.24, 0.34, 0);
+    this.catFrontTorso.add(chest);
+
+    // Graceful Arched Neck
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.108, 0.22, 10), furMat);
+    neck.position.set(0.28, 0.47, 0);
+    neck.rotation.z = -0.40;
+    this.catFrontTorso.add(neck);
+
+    // Collar & Gold Bell
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.098, 0.016, 6, 14), collarMat);
+    collar.rotation.y = Math.PI / 2;
+    collar.rotation.x = 0.35;
+    collar.position.set(0.28, 0.46, 0);
+    this.catFrontTorso.add(collar);
+
+    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), bellMat);
+    bell.position.set(0.37, 0.38, 0);
+    this.catFrontTorso.add(bell);
+
+    // Sculpted Feline Head with animated ears & blinkable eyes
+    this.catHead = new THREE.Group();
+    this.catHead.position.set(0.34, 0.59, 0);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), furMat);
+    cranium.scale.set(1.02, 0.90, 1.06);
+    cranium.castShadow = true;
+    this.catHead.add(cranium);
+
+    // Forehead tabby 'M' marking
+    const browMark = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.01, 0.06), stripeMat);
+    browMark.position.set(0.11, 0.085, 0);
+    browMark.rotation.z = -0.35;
+    this.catHead.add(browMark);
+
+    this.catEars = [];
+    this.catEyes = [];
+    const cheekGeo = new THREE.SphereGeometry(0.072, 8, 8);
+    const padGeo = new THREE.SphereGeometry(0.045, 8, 8);
+    const eyeGeo = new THREE.SphereGeometry(0.028, 10, 8);
+    const slitGeo = new THREE.BoxGeometry(0.011, 0.036, 0.009);
+    const earGeo = new THREE.ConeGeometry(0.062, 0.16, 4);
+    const earInGeo = new THREE.ConeGeometry(0.036, 0.105, 4);
+    const whiskerGeo = new THREE.BoxGeometry(0.004, 0.004, 0.145);
+
+    [-1, 1].forEach(side => {
+      const cz = side * 0.082;
+      const cheek = new THREE.Mesh(cheekGeo, furMat);
+      cheek.scale.set(0.85, 0.76, 1.1);
+      cheek.position.set(0.03, -0.04, cz);
+      this.catHead.add(cheek);
+
+      const pad = new THREE.Mesh(padGeo, whiteMat);
+      pad.position.set(0.122, -0.044, cz * 0.45);
+      this.catHead.add(pad);
+
+      // Eye group for natural blinking
+      const eyeGroup = new THREE.Group();
+      eyeGroup.position.set(0.115, 0.034, side * 0.066);
+      const eye = new THREE.Mesh(eyeGeo, eyeMat);
+      eye.scale.set(0.8, 1.0, 1.1);
+      const slit = new THREE.Mesh(slitGeo, slitMat);
+      slit.position.set(0.022, 0, 0);
+      eyeGroup.add(eye, slit);
+      this.catHead.add(eyeGroup);
+      this.catEyes.push(eyeGroup);
+
+      // Articulated Ear group for ear twitches
+      const earGroup = new THREE.Group();
+      earGroup.position.set(-0.01, 0.12, side * 0.075);
+      earGroup.rotation.x = side * 0.28;
+      const ear = new THREE.Mesh(earGeo, furMat);
+      ear.position.set(0, 0.055, 0);
+      ear.rotation.y = Math.PI / 4;
+      const earIn = new THREE.Mesh(earInGeo, earInnerMat);
+      earIn.position.set(0.016, 0.045, 0);
+      earIn.rotation.y = Math.PI / 4;
+      earGroup.add(ear, earIn);
+      this.catHead.add(earGroup);
+      this.catEars.push(earGroup);
+
+      // Whiskers
+      [-0.013, 0.011].forEach(wy => {
+        const whisker = new THREE.Mesh(whiskerGeo, whiteMat);
+        whisker.position.set(0.132, -0.044 + wy, side * 0.112);
+        whisker.rotation.y = side * -0.22;
+        this.catHead.add(whisker);
+      });
+    });
+
+    // Pink Triangle Nose
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.020, 0.020, 3), noseMat);
+    nose.rotation.x = Math.PI;
+    nose.rotation.z = -Math.PI / 2;
+    nose.position.set(0.162, -0.015, 0);
+    this.catHead.add(nose);
+
+    this.catFrontTorso.add(this.catHead);
+
+    // 4 Articulated Feline Legs (Front: shoulder+forearm; Hind: angled thigh+hock+paw)
+    this.catLegs = [];
+    const frontUpperGeo = new THREE.CylinderGeometry(0.038, 0.028, 0.15, 8);
+    const frontLowerGeo = new THREE.CylinderGeometry(0.026, 0.022, 0.14, 8);
+    const hindThighGeo = new THREE.CylinderGeometry(0.052, 0.034, 0.16, 8);
+    const hindShinGeo = new THREE.CylinderGeometry(0.028, 0.022, 0.15, 8);
+    const pawGeo = new THREE.SphereGeometry(0.033, 8, 8);
+
+    [
+      { x: 0.20, z: 0.078, isFront: true },
+      { x: 0.20, z: -0.078, isFront: true },
+      { x: -0.21, z: 0.084, isFront: false },
+      { x: -0.21, z: -0.084, isFront: false }
+    ].forEach(({ x, z, isFront }) => {
+      const legPivot = new THREE.Group();
+      legPivot.position.set(x, 0.30, z);
+
+      const upperMesh = new THREE.Mesh(isFront ? frontUpperGeo : hindThighGeo, furMat);
+      upperMesh.position.set(isFront ? 0 : -0.02, -0.075, 0);
+      if (!isFront) upperMesh.rotation.z = -0.28; // Feline thigh angle
+      upperMesh.castShadow = true;
+
+      const lowerPivot = new THREE.Group();
+      lowerPivot.position.set(isFront ? 0 : -0.04, -0.145, 0);
+
+      const lowerMesh = new THREE.Mesh(isFront ? frontLowerGeo : hindShinGeo, furMat);
+      lowerMesh.position.set(isFront ? 0 : 0.02, -0.07, 0);
+      if (!isFront) lowerMesh.rotation.z = 0.22; // Feline hock angle
+
+      const paw = new THREE.Mesh(pawGeo, whiteMat);
+      paw.scale.set(1.32, 0.52, 0.92);
+      paw.position.set(isFront ? 0.02 : 0.04, -0.14, 0);
+      lowerPivot.add(lowerMesh, paw);
+
+      legPivot.add(upperMesh, lowerPivot);
+      legPivot.userData = { lowerPivot, isFront };
+      this.catBodyGroup.add(legPivot);
+      this.catLegs.push(legPivot);
+    });
+
+    // Hierarchical 3-Segment Whip Tail (wave propagates from base -> mid -> tip)
+    this.catTailBase = new THREE.Group();
+    this.catTailBase.position.set(-0.32, 0.41, 0);
+    const t1 = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.030, 0.20, 8), furMat);
+    t1.position.set(-0.07, 0.07, 0);
+    t1.rotation.z = 0.80;
+    this.catTailBase.add(t1);
+
+    this.catTailMid = new THREE.Group();
+    this.catTailMid.position.set(-0.14, 0.14, 0);
+    const t2 = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.024, 0.20, 8), stripeMat);
+    t2.position.set(-0.04, 0.09, 0);
+    t2.rotation.z = 0.35;
+    this.catTailMid.add(t2);
+
+    this.catTailTip = new THREE.Group();
+    this.catTailTip.position.set(-0.07, 0.18, 0);
+    const t3 = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.020, 0.16, 8), furMat);
+    t3.position.set(0.02, 0.075, 0);
+    t3.rotation.z = -0.32;
+    const tTip = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), whiteMat);
+    tTip.position.set(0.045, 0.15, 0);
+    this.catTailTip.add(t3, tTip);
+
+    this.catTailMid.add(this.catTailTip);
+    this.catTailBase.add(this.catTailMid);
+    this.catRearTorso.add(this.catTailBase);
+
+    // Soft dynamic contact shadow on the floor directly beneath the cat
+    const shadowCanvas = document.createElement("canvas");
+    shadowCanvas.width = 128;
+    shadowCanvas.height = 128;
+    const sctx = shadowCanvas.getContext("2d");
+    const sgrad = sctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+    sgrad.addColorStop(0, "rgba(2, 4, 14, 0.72)");
+    sgrad.addColorStop(0.55, "rgba(2, 4, 14, 0.34)");
+    sgrad.addColorStop(1, "rgba(2, 4, 14, 0)");
+    sctx.fillStyle = sgrad;
+    sctx.fillRect(0, 0, 128, 128);
+    const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+    this.catShadowMat = new THREE.MeshBasicMaterial({
+      map: shadowTex,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.85
+    });
+    this.catShadow = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.52), this.catShadowMat);
+    this.catShadow.rotation.x = -Math.PI / 2;
+    this.catShadow.position.set(0.02, 0.008, 0);
+    this.catGroup.add(this.catShadow);
+
+    this.roomGroup.add(this.catGroup);
+    this.catVisiting = false;
+    this.catWalking = false;
+    this.catSitting = false;
+    this.catRolling = false;
+    this.catJumping = false;
+    this.catPawing = false;
+    this.catCreeping = false;
+    this.catShaking = false;
+    this.boyLookingAtCat = false;
+    this.catWalkPhase = 0;
+    this.catWalkSpeed = 0;
+    this.catBlinkTimer = 2.0;
+    this.catTimer = 0.0;
+  }
+
+  // Helper to steer the cat smoothly along a curved Catmull-Rom path (never a straight car line)
+  animateCatAlongCurve(tl, points, duration, ease = "sine.inOut") {
+    const curve = new THREE.CatmullRomCurve3(points);
+    const state = { t: 0, prevT: 0 };
+    const totalLen = curve.getLength();
+
+    tl.to(state, {
+      t: 1,
+      duration,
+      ease,
+      onStart: () => { this.catWalking = true; },
+      onUpdate: () => {
+        const pos = curve.getPointAt(state.t);
+        const tan = curve.getTangentAt(state.t);
+        this.catGroup.position.copy(pos);
+
+        // Smoothly steer body yaw toward tangent direction
+        const targetYaw = Math.atan2(-tan.z, tan.x);
+        let diff = targetYaw - this.catGroup.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        this.catGroup.rotation.y += diff * 0.22;
+
+        // Drive leg speed from actual distance traveled so paws never skate
+        const dt = Math.max(0, state.t - state.prevT);
+        state.prevT = state.t;
+        const stepDist = dt * totalLen;
+        this.catWalkPhase += stepDist * 7.8;
+        this.catWalkSpeed = Math.min(1.4, stepDist * 45.0);
+      },
+      onComplete: () => {
+        this.catWalking = false;
+        this.catWalkSpeed = 0;
+      }
+    });
+  }
+
+  triggerCatVisit() {
+    if (this.catVisiting || !this.catGroup) return;
+    this.catVisiting = true;
+    this.catWalking = false;
+    this.catSitting = false;
+    this.catRolling = false;
+    this.catJumping = false;
+    this.catPawing = false;
+    this.catCreeping = true;
+    this.catShaking = false;
+    this.catWalkPhase = 0;
+    this.catWalkSpeed = 0;
+
+    this.catGroup.visible = true;
+    this.catGroup.position.set(-9.5, 0, -0.6);
+    this.catGroup.rotation.set(0, 0.15, 0);
+    this.catBodyGroup.rotation.set(0, 0, 0);
+    this.catBodyGroup.position.set(0, -0.06, 0); // Crouched low, afraid posture
+    this.catFrontTorso.position.set(0, 0, 0);
+    this.catFrontTorso.rotation.set(0, 0, 0);
+    this.catRearTorso.position.set(0, 0, 0);
+    this.catRearTorso.rotation.set(0, 0, 0);
+    this.catHead.rotation.set(0, 0, 0);
+
+    const tl = gsap.timeline();
+
+    // 1. Stealthy, cautious feline stalk toward the bookshelf's last empty row (no shaking)
+    this.animateCatAlongCurve(tl, [
+      new THREE.Vector3(-9.5, 0, -0.6),
+      new THREE.Vector3(-8.2, 0, -1.05),
+      new THREE.Vector3(-7.1, 0, -1.30)
+    ], 3.4, "power1.inOut");
+
+    // Natural stalker pause: freeze silently & scan left-right before continuing
+    tl.to(this.catHead.rotation, { y: 0.32, z: -0.08, duration: 0.42, ease: "sine.out" });
+    tl.to(this.catHead.rotation, { y: -0.28, z: -0.06, duration: 0.50, ease: "sine.inOut" });
+    tl.to(this.catHead.rotation, { y: 0.05, z: -0.10, duration: 0.30, ease: "sine.out" });
+
+    // Creep slowly right up to the bottom empty row of the bookshelf (x=-5.7, z=-1.38)
+    this.animateCatAlongCurve(tl, [
+      new THREE.Vector3(-7.1, 0, -1.30),
+      new THREE.Vector3(-6.35, 0, -1.36),
+      new THREE.Vector3(-5.7, 0, -1.38)
+    ], 2.6, "power1.inOut");
+
+    // Peek curiously into the last empty row before the boy notices
+    tl.to(this.catHead.rotation, { y: 0.45, z: -0.08, duration: 0.45, ease: "sine.inOut" });
+
+    // 2. Boy turns ONLY his head toward the bookshelf first; 0.18s later cat notices, shocks & jumps back!
+    tl.add(() => {
+      if (!this.isReaching) {
+        this.boyLookingAtCat = true;
+        gsap.to(this.headGroup.rotation, { y: 0.85, x: -0.18, z: 0.06, duration: 0.32, ease: "power2.out" });
+      }
+    });
+
+    tl.add(() => {
+      this.catCreeping = false;
+      this.catWalking = false;
+      this.catShaking = true;
+      this.catJumping = true;
+    }, "+=0.18");
+
+    // Startled crouch then spring backward in panic away from the bookshelf!
+    tl.to(this.catBodyGroup.position, { y: -0.07, duration: 0.09, ease: "power2.in" });
+    tl.to(this.catBodyGroup.position, { y: 0.24, duration: 0.16, ease: "power2.out" });
+    tl.to(this.catGroup.position, { x: -6.25, z: -0.45, duration: 0.30, ease: "power2.out" }, "<");
+    tl.to(this.catBodyGroup.rotation, { z: 0.18, duration: 0.14, ease: "power2.out" }, "<");
+    tl.to(this.catBodyGroup.position, { y: 0, duration: 0.15, ease: "power2.in" });
+    tl.to(this.catBodyGroup.rotation, { z: 0, duration: 0.16, ease: "power2.out" }, "<");
+
+    // Land & tremble with panic for a moment while staring at the boy
+    tl.add(() => { this.catJumping = false; });
+    tl.to(this.catHead.rotation, { z: 0.22, y: -0.28, duration: 0.25, ease: "power2.out" });
+    tl.to(this.catHead.rotation, { z: 0.18, y: -0.22, duration: 0.55 });
+    tl.add(() => {
+      this.catShaking = false;
+      this.catHead.rotation.set(0, 0, 0);
+    });
+
+    // 3. Boy turns his head back to the monitor; cat calms down & approaches the monitor
+    tl.add(() => {
+      if (this.boyLookingAtCat) {
+        gsap.to(this.headGroup.rotation, {
+          y: 0, x: 0, z: 0, duration: 0.45, ease: "power2.inOut",
+          onComplete: () => { this.boyLookingAtCat = false; }
+        });
+      }
+    });
+
+    this.animateCatAlongCurve(tl, [
+      new THREE.Vector3(-6.25, 0, -0.45),
+      new THREE.Vector3(-4.2, 0, 0.95),
+      new THREE.Vector3(-1.65, 0, 1.50)
+    ], 2.2, "sine.inOut");
+
+    // 4. Sit beside the chair and look up curiously at the monitor for ~6.5 seconds
+    tl.add(() => { this.catSitting = true; });
+    tl.to(this.catGroup.rotation, { y: 1.08, duration: 0.42, ease: "power2.out" });
+    tl.to(this.catBodyGroup.rotation, { z: 0.36, duration: 0.42, ease: "power2.out" }, "<0.05");
+    tl.to(this.catBodyGroup.position, { y: -0.09, duration: 0.42, ease: "power2.out" }, "<");
+
+    tl.to(this.catHead.rotation, { z: 0.36, x: 0.14, y: 0.16, duration: 0.5, ease: "power2.out" }, "<0.1");
+    tl.to(this.catHead.rotation, { z: 0.38, x: -0.18, y: -0.14, duration: 1.4, delay: 0.6, ease: "sine.inOut" });
+    tl.add(() => { this.catPawing = true; });
+    tl.to(this.catHead.rotation, { z: 0.34, x: 0.16, y: 0.18, duration: 1.3, ease: "sine.inOut" });
+    tl.add(() => { this.catPawing = false; });
+    tl.to(this.catHead.rotation, { z: 0.40, x: -0.12, y: -0.08, duration: 1.4, delay: 0.5, ease: "sine.inOut" });
+    tl.to(this.catHead.rotation, { z: 0.35, x: 0.05, y: 0.10, duration: 0.9, ease: "sine.inOut" });
+
+    // 5. Stand up & stretch, then walk away along a curved path
+    tl.add(() => { this.catSitting = false; });
+    tl.to(this.catHead.rotation, { z: 0, x: 0, y: 0, duration: 0.30, delay: 0.2, ease: "power2.inOut" });
+    tl.to(this.catBodyGroup.rotation, { z: 0, duration: 0.30, ease: "power2.inOut" }, "<");
+    tl.to(this.catBodyGroup.position, { y: 0, duration: 0.30, ease: "power2.inOut" }, "<");
+    tl.to(this.catGroup.rotation, { y: -0.18, duration: 0.30, ease: "power2.inOut" }, "<");
+
+    tl.to(this.catFrontTorso.position, { y: -0.13, x: 0.04, duration: 0.35, ease: "power2.out" });
+    tl.to(this.catBodyGroup.rotation, { z: -0.16, duration: 0.35, ease: "power2.out" }, "<");
+    tl.to(this.catFrontTorso.position, { y: 0, x: 0, duration: 0.32, delay: 0.35, ease: "power2.inOut" });
+    tl.to(this.catBodyGroup.rotation, { z: 0, duration: 0.32, ease: "power2.inOut" }, "<");
+
+    this.animateCatAlongCurve(tl, [
+      new THREE.Vector3(-1.65, 0, 1.50),
+      new THREE.Vector3(0.2, 0, 2.40),
+      new THREE.Vector3(2.8, 0, 2.70),
+      new THREE.Vector3(5.8, 0, 2.05),
+      new THREE.Vector3(9.8, 0, 2.60)
+    ], 4.2, "sine.inOut");
+
+    tl.add(() => {
+      this.catWalking = false;
+      this.catVisiting = false;
+      this.catCreeping = false;
+      this.catShaking = false;
+      this.boyLookingAtCat = false;
+      this.catGroup.visible = false;
+    });
   }
 
   createBotanicalLeafTexture() {
@@ -4383,7 +4828,7 @@ class Battlestation3DScene {
     // ──────────────────────────────────────────────────────────────────────────
     // 6. GAZE TRACKING — saccade to monitor focal regions + user cursor
     // ──────────────────────────────────────────────────────────────────────────
-    if (!this.isReaching) {
+    if (!this.isReaching && !this.boyLookingAtCat) {
       this.gazeTimer += delta;
       if (this.gazeTimer >= 2.2 + Math.random() * 2.5) {
         this.gazeTimer = 0;
@@ -4695,6 +5140,129 @@ class Battlestation3DScene {
       if (this.coffeeTimer >= 22.0) {
         this.coffeeTimer = 0;
         this.triggerDrinkCoffee();
+      }
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // 15D. STUDIO CAT VISIT (curved path gait, traveling tail wave, blink & sit)
+    // ──────────────────────────────────────────────────────────────────────────
+    if (!this.catVisiting) {
+      this.catTimer = (this.catTimer || 0) + delta;
+      if (this.catTimer >= 60.0) {
+        this.catTimer = 0;
+        this.triggerCatVisit();
+      }
+    } else if (this.catGroup) {
+      // Dynamic contact shadow: softens & shrinks when jumping, widens when crouching/sitting
+      if (this.catShadow && this.catBodyGroup) {
+        const h = Math.max(0, this.catBodyGroup.position.y);
+        const crouch = this.catBodyGroup.position.y < 0 ? 1.08 : 1.0;
+        const s = Math.max(0.55, crouch - h * 1.4);
+        this.catShadow.scale.set(s, s, 1);
+        this.catShadowMat.opacity = Math.max(0.32, 0.85 - h * 1.8);
+      }
+
+      // Traveling S-wave along hierarchical 3-segment tail (tucked low when creeping, puffed up on panic)
+      if (this.catTailBase) {
+        const tailBaseZ = this.catCreeping ? -0.65 : (this.catShaking ? 0.38 : Math.cos(elapsedTime * 2.2) * 0.06);
+        this.catTailBase.rotation.z += (tailBaseZ - this.catTailBase.rotation.z) * 0.18;
+        this.catTailBase.rotation.y = Math.sin(elapsedTime * (this.catShaking ? 14.0 : 3.8)) * (this.catCreeping ? 0.12 : 0.28);
+        if (this.catTailMid) this.catTailMid.rotation.y = Math.sin(elapsedTime * 3.8 - 0.9) * 0.34;
+        if (this.catTailTip) this.catTailTip.rotation.y = Math.sin(elapsedTime * 3.8 - 1.8) * 0.42;
+      }
+
+      // Body shaking / trembling effect when afraid or startled
+      if (this.catBodyGroup) {
+        if (this.catShaking) {
+          this.catBodyGroup.position.x = Math.sin(elapsedTime * 48.0) * 0.018;
+          this.catBodyGroup.position.z = Math.cos(elapsedTime * 42.0) * 0.018;
+        } else {
+          this.catBodyGroup.position.x *= 0.8;
+          this.catBodyGroup.position.z *= 0.8;
+        }
+      }
+
+      // Natural blinking & ear posture (flattened back when afraid/startled, twitching otherwise)
+      this.catBlinkTimer = (this.catBlinkTimer || 2.5) - delta;
+      if (this.catEyes) {
+        const isBlinking = this.catBlinkTimer <= 0.14;
+        const eyeScaleY = isBlinking ? 0.12 : 1.0;
+        for (let i = 0; i < this.catEyes.length; i++) {
+          this.catEyes[i].scale.y += (eyeScaleY - this.catEyes[i].scale.y) * 0.4;
+        }
+        if (this.catBlinkTimer <= 0) this.catBlinkTimer = 2.4 + Math.random() * 2.6;
+      }
+      if (this.catEars) {
+        const earBack = (this.catCreeping || this.catShaking) ? -0.45 : 0;
+        const twitch = Math.sin(elapsedTime * 11.0) > 0.96 ? 0.22 : 0;
+        this.catEars[0].rotation.z += ((earBack + twitch) - this.catEars[0].rotation.z) * 0.2;
+        this.catEars[1].rotation.z += (earBack - this.catEars[1].rotation.z) * 0.2;
+      }
+
+      if (this.catJumping && this.catLegs) {
+        // Mid-air startled jump pose: front legs reach forward, hind legs push back
+        for (let idx = 0; idx < this.catLegs.length; idx++) {
+          const leg = this.catLegs[idx];
+          const targetU = leg.userData.isFront ? 0.65 : -0.75;
+          const targetL = leg.userData.isFront ? -0.45 : 0.35;
+          leg.rotation.z += (targetU - leg.rotation.z) * 0.28;
+          if (leg.userData.lowerPivot) {
+            leg.userData.lowerPivot.rotation.z += (targetL - leg.userData.lowerPivot.rotation.z) * 0.28;
+          }
+        }
+      } else if (this.catRolling && this.catLegs) {
+        // Playful back-roll: paws curl & wiggle in the air
+        for (let idx = 0; idx < this.catLegs.length; idx++) {
+          const leg = this.catLegs[idx];
+          leg.rotation.z = Math.sin(elapsedTime * 9.0 + idx * 1.4) * 0.45 + 0.25;
+          if (leg.userData.lowerPivot) {
+            leg.userData.lowerPivot.rotation.z = -0.65 + Math.cos(elapsedTime * 8.0 + idx) * 0.25;
+          }
+        }
+      } else if (this.catWalking && this.catLegs) {
+        // 4-beat feline walk driven by actual distance phase (paws never skate)
+        const phases = [0, Math.PI, Math.PI * 0.72, Math.PI * 1.72];
+        const amp = Math.min(1, this.catWalkSpeed || 0.8);
+        for (let idx = 0; idx < this.catLegs.length; idx++) {
+          const leg = this.catLegs[idx];
+          const p = (this.catWalkPhase || 0) + phases[idx];
+          const swing = Math.sin(p);
+          const lift = Math.max(0, Math.cos(p));
+          leg.rotation.z = swing * 0.46 * amp;
+          if (leg.userData.lowerPivot) {
+            leg.userData.lowerPivot.rotation.z = leg.userData.isFront
+              ? -lift * 0.52 * amp
+              : lift * 0.48 * amp;
+          }
+        }
+        if (this.catBodyGroup) {
+          const baseY = this.catCreeping ? -0.06 : 0;
+          this.catBodyGroup.position.y = baseY + Math.abs(Math.sin(this.catWalkPhase || 0)) * (this.catCreeping ? 0.01 : 0.022) * amp;
+          this.catBodyGroup.rotation.x = Math.sin(this.catWalkPhase || 0) * 0.045 * amp;
+        }
+      } else if (this.catSitting && this.catLegs) {
+        // Fold hind legs & keep front legs planted upright while sitting (or bat playfully with front-left paw)
+        for (let idx = 0; idx < this.catLegs.length; idx++) {
+          const leg = this.catLegs[idx];
+          if (this.catPawing && idx === 0) {
+            leg.rotation.z = 0.65 + Math.sin(elapsedTime * 10.0) * 0.35;
+            if (leg.userData.lowerPivot) leg.userData.lowerPivot.rotation.z = -0.35 + Math.cos(elapsedTime * 10.0) * 0.25;
+            continue;
+          }
+          const targetUpper = leg.userData.isFront ? -0.28 : 0.75;
+          const targetLower = leg.userData.isFront ? -0.05 : -1.15;
+          leg.rotation.z += (targetUpper - leg.rotation.z) * 0.16;
+          if (leg.userData.lowerPivot) {
+            leg.userData.lowerPivot.rotation.z += (targetLower - leg.userData.lowerPivot.rotation.z) * 0.16;
+          }
+        }
+      } else if (this.catLegs) {
+        for (let idx = 0; idx < this.catLegs.length; idx++) {
+          const leg = this.catLegs[idx];
+          leg.rotation.z *= 0.84;
+          if (leg.userData.lowerPivot) leg.userData.lowerPivot.rotation.z *= 0.84;
+        }
+        if (this.catBodyGroup) this.catBodyGroup.rotation.x *= 0.84;
       }
     }
 
