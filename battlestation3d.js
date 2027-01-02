@@ -172,6 +172,7 @@ class Battlestation3DScene {
     this.buildDustParticles();
     this.buildDeskSurfaceReflection();
     this.buildExtraRoomDetails();
+    this.buildRightStudioCornerRef();
 
     this.scene.add(this.roomGroup);
 
@@ -1522,14 +1523,14 @@ class Battlestation3DScene {
   // ==========================================================================
   buildCenterDeskAndPeripherals() {
     // 1. Dark Walnut Gaming Desk
-    const deskTopGeo = new THREE.BoxGeometry(6.6, 0.16, 2.8);
+    const deskTopGeo = new THREE.BoxGeometry(7.7, 0.16, 2.8);
     const deskMat = new THREE.MeshStandardMaterial({
       color: 0x12101a,
       roughness: 0.3,
       metalness: 0.25
     });
     const deskTop = new THREE.Mesh(deskTopGeo, deskMat);
-    deskTop.position.set(0, 2.7, -2.2);
+    deskTop.position.set(0.55, 2.7, -2.2);
     deskTop.castShadow = true;
     deskTop.receiveShadow = true;
     this.roomGroup.add(deskTop);
@@ -1539,9 +1540,9 @@ class Battlestation3DScene {
     const deskLegMat = new THREE.MeshStandardMaterial({ color: 0x08070d, roughness: 0.3, metalness: 0.8 });
     const dLegs = [
       [-3.0, 1.35, -3.3],
-      [3.0, 1.35, -3.3],
+      [4.05, 1.35, -3.3],
       [-3.0, 1.35, -1.1],
-      [3.0, 1.35, -1.1]
+      [4.05, 1.35, -1.1]
     ];
     dLegs.forEach(p => {
       const leg = new THREE.Mesh(deskLegGeo, deskLegMat);
@@ -1551,10 +1552,10 @@ class Battlestation3DScene {
     });
 
     // Under-desk LED Neon Strip (Glowing Violet)
-    const ledStripGeo = new THREE.BoxGeometry(6.4, 0.04, 0.04);
+    const ledStripGeo = new THREE.BoxGeometry(7.5, 0.04, 0.04);
     const ledStripMat = new THREE.MeshBasicMaterial({ color: 0xa855f7 });
     const ledStrip = new THREE.Mesh(ledStripGeo, ledStripMat);
-    ledStrip.position.set(0, 2.68, -3.5);
+    ledStrip.position.set(0.55, 2.68, -3.5);
     this.roomGroup.add(ledStrip);
 
     // 2. Widescreen Desktop Monitor on Stand
@@ -3264,13 +3265,31 @@ class Battlestation3DScene {
   // EXTRA ROOM DETAILS (Coffee mug, headphone stand, cable management, posters glow)
   // ==========================================================================
   buildExtraRoomDetails() {
-    // Ceramic Coffee Mug on desk (right side)
+    // Ceramic Coffee Mug Group on desk (right of mousepad, within reach)
+    this.coffeeMugBasePos = new THREE.Vector3(1.58, 2.91, -1.82);
+    this.coffeeMugGroup = new THREE.Group();
+    this.coffeeMugGroup.position.copy(this.coffeeMugBasePos);
+
     const mugBodyGeo = new THREE.CylinderGeometry(0.10, 0.09, 0.24, 20);
-    const mugMat = new THREE.MeshStandardMaterial({ color: 0x18192a, roughness: 0.5, metalness: 0.05 });
+    const mugMat = new THREE.MeshStandardMaterial({ color: 0x18192a, roughness: 0.45, metalness: 0.08 });
     const mug = new THREE.Mesh(mugBodyGeo, mugMat);
-    mug.position.set(2.1, 2.95, -2.1);
     mug.castShadow = true;
-    this.roomGroup.add(mug);
+    this.coffeeMugGroup.add(mug);
+
+    // Mug Handle
+    const handleGeo = new THREE.TorusGeometry(0.065, 0.016, 10, 18, Math.PI);
+    const handle = new THREE.Mesh(handleGeo, mugMat);
+    handle.rotation.z = -Math.PI / 2;
+    handle.position.set(0.095, 0, 0);
+    this.coffeeMugGroup.add(handle);
+
+    // Mug Inner Glow (hot liquid)
+    const mugTopGeo = new THREE.CircleGeometry(0.085, 16);
+    const mugTopMat = new THREE.MeshBasicMaterial({ color: 0x4a280a, transparent: true, opacity: 0.95 });
+    const mugTop = new THREE.Mesh(mugTopGeo, mugTopMat);
+    mugTop.rotation.x = -Math.PI / 2;
+    mugTop.position.set(0, 0.121, 0);
+    this.coffeeMugGroup.add(mugTop);
 
     // Steam particle wisps above mug (hot coffee!)
     for (let s = 0; s < 3; s++) {
@@ -3284,20 +3303,644 @@ class Battlestation3DScene {
         blending: THREE.AdditiveBlending
       });
       const steam = new THREE.Mesh(steamGeo, steamMat);
-      steam.position.set(2.1 + (s - 1) * 0.05, 3.06 + s * 0.08, -2.1);
+      steam.position.set((s - 1) * 0.04, 0.16 + s * 0.07, 0);
       steam.rotation.y = Math.random() * Math.PI;
-      steam.userData = { type: "steam", idx: s, baseY: 3.06 + s * 0.08 };
-      this.roomGroup.add(steam);
+      steam.userData = { type: "steam", idx: s, baseY: 0.16 + s * 0.07 };
+      this.coffeeMugGroup.add(steam);
       this.dustParticles.push(steam);
     }
 
-    // Mug Inner Glow (hot liquid)
-    const mugTopGeo = new THREE.CircleGeometry(0.085, 16);
-    const mugTopMat = new THREE.MeshBasicMaterial({ color: 0x3d2208, transparent: true, opacity: 0.9 });
-    const mugTop = new THREE.Mesh(mugTopGeo, mugTopMat);
-    mugTop.rotation.x = -Math.PI / 2;
-    mugTop.position.set(2.1, 3.07, -2.1);
-    this.roomGroup.add(mugTop);
+    this.roomGroup.add(this.coffeeMugGroup);
+    this.coffeeTimer = 10.0;
+  }
+
+  // ==========================================================================
+  // RIGHT STUDIO CORNER (Plant, Media Cabinet, Speaker, Camera, Tablet, Hex Wall & Floor Lamp)
+  // ==========================================================================
+  buildRightStudioCorner() {
+    // Corner Accent Lights so the right studio area is clearly illuminated
+    const rightCornerLight = new THREE.PointLight(0xec4899, 3.2, 14);
+    rightCornerLight.position.set(6.5, 5.2, -0.8);
+    this.roomGroup.add(rightCornerLight);
+
+    const rightFillLight = new THREE.PointLight(0x06b6d4, 2.2, 12);
+    rightFillLight.position.set(5.2, 3.6, 0.5);
+    this.roomGroup.add(rightFillLight);
+
+    // 1. Tall Potted Studio Plant right next to the desk (x=4.85)
+    const planterMat = new THREE.MeshStandardMaterial({ color: 0x1e2030, roughness: 0.4, metalness: 0.3 });
+    const planter = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.30, 0.9, 20), planterMat);
+    planter.position.set(4.85, 0.45, -2.15);
+    planter.castShadow = true;
+    planter.receiveShadow = true;
+    this.roomGroup.add(planter);
+
+    const soil = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.37, 0.37, 0.04, 18),
+      new THREE.MeshStandardMaterial({ color: 0x1f140e, roughness: 0.95 })
+    );
+    soil.position.set(4.85, 0.89, -2.15);
+    this.roomGroup.add(soil);
+
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.42, metalness: 0.05 });
+    const leafDarkMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.48 });
+    for (let i = 0; i < 11; i++) {
+      const ang = (i / 11) * Math.PI * 2;
+      const tier = i % 2;
+      const stemH = 0.75 + tier * 0.45;
+      const leafGroup = new THREE.Group();
+      leafGroup.position.set(4.85, 0.9, -2.15);
+      leafGroup.rotation.y = ang;
+      leafGroup.rotation.z = -(0.28 + tier * 0.14);
+
+      const stem = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.015, 0.022, stemH, 8),
+        leafDarkMat
+      );
+      stem.position.set(0, stemH / 2, 0);
+      leafGroup.add(stem);
+
+      const leaf = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 12, 10),
+        i % 3 === 0 ? leafDarkMat : leafMat
+      );
+      leaf.scale.set(1.2, 0.12, 0.75);
+      leaf.position.set(0.14, stemH, 0);
+      leaf.rotation.z = -0.35;
+      leaf.castShadow = true;
+      leafGroup.add(leaf);
+
+      this.roomGroup.add(leafGroup);
+    }
+
+    // 2. Modern Studio Side Cabinet / Pedestal (x=6.45, z=-2.15)
+    const cabMat = new THREE.MeshStandardMaterial({ color: 0x1a1729, roughness: 0.38, metalness: 0.22 });
+    const cabTrimMat = new THREE.MeshStandardMaterial({ color: 0x0b0c14, roughness: 0.3, metalness: 0.75 });
+    const cabBody = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.95, 1.35), cabMat);
+    cabBody.position.set(6.45, 1.08, -2.15);
+    cabBody.castShadow = true;
+    cabBody.receiveShadow = true;
+    this.roomGroup.add(cabBody);
+
+    // Cabinet legs
+    [[-0.95, -0.55], [0.95, -0.55], [-0.95, 0.55], [0.95, 0.55]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.18, 12), cabTrimMat);
+      leg.position.set(6.45 + lx, 0.09, -2.15 + lz);
+      this.roomGroup.add(leg);
+    });
+
+    // Cabinet drawer accents + subtle LED strip
+    [0.7, 1.45].forEach(dy => {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.025, 0.02), cabTrimMat);
+      seam.position.set(6.45, dy, -1.47);
+      this.roomGroup.add(seam);
+    });
+    const cabLed = new THREE.Mesh(
+      new THREE.BoxGeometry(2.1, 0.03, 0.03),
+      new THREE.MeshBasicMaterial({ color: 0xec4899 })
+    );
+    cabLed.position.set(6.45, 2.04, -1.48);
+    this.roomGroup.add(cabLed);
+
+    // 3. Studio Monitor Speaker on Cabinet (left side of cabinet)
+    const spkGroup = new THREE.Group();
+    spkGroup.position.set(5.8, 2.42, -2.2);
+    spkGroup.rotation.y = -0.35;
+    const spkBox = new THREE.Mesh(
+      new THREE.BoxGeometry(0.56, 0.72, 0.52),
+      new THREE.MeshStandardMaterial({ color: 0x10121c, roughness: 0.4, metalness: 0.3 })
+    );
+    spkBox.castShadow = true;
+    const woofer = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.16, 0.04, 24),
+      new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.6 })
+    );
+    woofer.rotation.x = Math.PI / 2;
+    woofer.position.set(0, -0.1, 0.26);
+    const tweeter = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.06, 0.03, 18),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x06b6d4, emissiveIntensity: 0.6 })
+    );
+    tweeter.rotation.x = Math.PI / 2;
+    tweeter.position.set(0, 0.18, 0.26);
+    spkGroup.add(spkBox, woofer, tweeter);
+    this.roomGroup.add(spkGroup);
+
+    // 4. Graphics Drawing Tablet & Stylus (center of cabinet)
+    const tablet = new THREE.Mesh(
+      new THREE.BoxGeometry(0.75, 0.04, 0.52),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.25, metalness: 0.6 })
+    );
+    tablet.position.set(6.55, 2.09, -1.9);
+    tablet.rotation.x = 0.14;
+    const tabScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.64, 0.42),
+      new THREE.MeshBasicMaterial({ color: 0x162238 })
+    );
+    tabScreen.rotation.x = -Math.PI / 2 + 0.14;
+    tabScreen.position.set(6.55, 2.115, -1.9);
+    const stylus = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.014, 0.01, 0.32, 10),
+      new THREE.MeshStandardMaterial({ color: 0xa855f7, metalness: 0.7, roughness: 0.2 })
+    );
+    stylus.rotation.z = Math.PI / 2;
+    stylus.rotation.y = 0.4;
+    stylus.position.set(6.6, 2.13, -1.7);
+    this.roomGroup.add(tablet, tabScreen, stylus);
+
+    // 5. Cinema / DSLR Camera on Mini Tripod (right side of cabinet)
+    const camGroup = new THREE.Group();
+    camGroup.position.set(7.2, 2.06, -2.2);
+    camGroup.rotation.y = -0.45;
+    const camBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 0.20, 0.18),
+      new THREE.MeshStandardMaterial({ color: 0x161926, roughness: 0.35, metalness: 0.7 })
+    );
+    camBody.position.set(0, 0.26, 0);
+    const camLens = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.075, 0.08, 0.22, 18),
+      new THREE.MeshStandardMaterial({ color: 0x263248, roughness: 0.2, metalness: 0.85 })
+    );
+    camLens.rotation.x = Math.PI / 2;
+    camLens.position.set(0, 0.26, 0.16);
+    const lensGlass = new THREE.Mesh(
+      new THREE.CircleGeometry(0.06, 16),
+      new THREE.MeshBasicMaterial({ color: 0x06b6d4 })
+    );
+    lensGlass.position.set(0, 0.26, 0.272);
+    camGroup.add(camBody, camLens, lensGlass);
+
+    for (let t = 0; t < 3; t++) {
+      const a = (t / 3) * Math.PI * 2;
+      const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.01, 0.22, 8), cabTrimMat);
+      tLeg.position.set(Math.cos(a) * 0.08, 0.09, Math.sin(a) * 0.08);
+      tLeg.rotation.z = Math.cos(a) * 0.35;
+      tLeg.rotation.x = -Math.sin(a) * 0.35;
+      camGroup.add(tLeg);
+    }
+    this.roomGroup.add(camGroup);
+
+    // 6. Hexagonal RGB Acoustic Wall Panels on Right Wall
+    const hexCoords = [
+      [5.55, 6.2], [6.4, 6.2], [7.25, 6.2],
+      [5.98, 5.45], [6.83, 5.45], [7.68, 5.45],
+      [6.4, 4.7], [7.25, 4.7]
+    ];
+    const hexColors = [0x06b6d4, 0xa855f7, 0xec4899, 0xa855f7, 0x06b6d4, 0xec4899, 0xec4899, 0xa855f7];
+    hexCoords.forEach(([hx, hy], idx) => {
+      const hex = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.42, 0.06, 6),
+        new THREE.MeshStandardMaterial({ color: 0x16192a, roughness: 0.75 })
+      );
+      hex.rotation.x = Math.PI / 2;
+      hex.position.set(hx, hy, -4.93);
+      this.roomGroup.add(hex);
+
+      const hexRim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.40, 0.018, 6, 6),
+        new THREE.MeshBasicMaterial({ color: hexColors[idx] })
+      );
+      hexRim.position.set(hx, hy, -4.89);
+      this.roomGroup.add(hexRim);
+    });
+
+    // 7. Minimalist Vertical RGB Studio Floor Lamp (far right corner)
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.06, 20), cabTrimMat);
+    lampBase.position.set(8.05, 0.03, -2.35);
+    const lampPole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.038, 0.038, 4.6, 12),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xec4899, emissiveIntensity: 1.5 })
+    );
+    lampPole.position.set(8.05, 2.33, -2.35);
+    this.roomGroup.add(lampBase, lampPole);
+  }
+
+  // ==========================================================================
+  // RIGHT STUDIO CORNER (Matches Reference: Shelf w/ Hanging Plant, Astronaut,
+  // Moon Lamp, "Design Build Innovate" Neon & White Floor Plant)
+  // ==========================================================================
+  buildRightStudioCornerRef() {
+    const rightCornerLight = new THREE.PointLight(0xd946ef, 3.0, 14);
+    rightCornerLight.position.set(7.75, 5.2, -1.2);
+    this.roomGroup.add(rightCornerLight);
+
+    const moonLight = new THREE.PointLight(0xe9d5ff, 3.4, 11);
+    moonLight.position.set(8.85, 6.45, -4.1);
+    this.roomGroup.add(moonLight);
+
+    // 1. Floating Wall Shelf with Purple Under-LED Strip (shifted right to x=7.75)
+    const shelfW = 3.4;
+    const shelf = new THREE.Mesh(
+      new THREE.BoxGeometry(shelfW, 0.14, 0.85),
+      new THREE.MeshStandardMaterial({ color: 0x161424, roughness: 0.38, metalness: 0.2 })
+    );
+    shelf.position.set(7.75, 6.05, -4.55);
+    shelf.castShadow = true;
+    shelf.receiveShadow = true;
+    this.roomGroup.add(shelf);
+
+    const shelfLed = new THREE.Mesh(
+      new THREE.BoxGeometry(shelfW - 0.08, 0.04, 0.05),
+      new THREE.MeshBasicMaterial({ color: 0xd946ef })
+    );
+    shelfLed.position.set(7.75, 5.96, -4.14);
+    this.roomGroup.add(shelfLed);
+
+    const shelfLeafTex = this.createBotanicalLeafTexture();
+    const shelfLeafMat = new THREE.MeshStandardMaterial({
+      map: shelfLeafTex,
+      alphaTest: 0.35,
+      side: THREE.DoubleSide,
+      roughness: 0.38,
+      metalness: 0.04
+    });
+
+    // 2. Hanging Potted Plant on Left of Shelf (x=6.60) with real veined cascading leaves
+    const smallPot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.21, 0.16, 0.28, 18),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+    );
+    smallPot.position.set(6.60, 6.26, -4.45);
+    this.roomGroup.add(smallPot);
+
+    // Lush crown leaves
+    const crownLeafGeo = new THREE.PlaneGeometry(0.18, 0.36);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const cLeaf = new THREE.Mesh(crownLeafGeo, shelfLeafMat);
+      cLeaf.position.set(6.60 + Math.cos(a) * 0.14, 6.42 + (i % 2) * 0.05, -4.45 + Math.sin(a) * 0.12);
+      cLeaf.rotation.y = -a + Math.PI / 2;
+      cLeaf.rotation.x = 0.55;
+      this.roomGroup.add(cLeaf);
+    }
+
+    // Cascading trailing vine stems + veined leaves hanging down below shelf
+    const vineLeafGeo = new THREE.PlaneGeometry(0.14, 0.26);
+    [6.44, 6.60, 6.76].forEach((vx, vIdx) => {
+      const count = vIdx === 1 ? 6 : 4;
+      for (let k = 0; k < count; k++) {
+        const vLeaf = new THREE.Mesh(vineLeafGeo, shelfLeafMat);
+        vLeaf.position.set(vx + Math.sin(k * 1.1) * 0.04, 6.18 - k * 0.18, -4.08 + Math.cos(k) * 0.03);
+        vLeaf.rotation.x = -0.35 + Math.sin(k) * 0.15;
+        vLeaf.rotation.y = (k % 2 === 0 ? 0.35 : -0.35);
+        vLeaf.rotation.z = Math.PI + (vIdx - 1) * 0.14;
+        this.roomGroup.add(vLeaf);
+      }
+    });
+
+    // 3. Detailed Seated Astronaut Figurine in Center of Shelf (x=7.75)
+    const astroGroup = new THREE.Group();
+    astroGroup.position.set(7.75, 6.12, -4.32);
+
+    const suitMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.1 });
+    const trimDarkMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.5 });
+    const goldVisorMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0x78350f,
+      emissiveIntensity: 0.35,
+      roughness: 0.06,
+      metalness: 0.95
+    });
+    const packMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.4 });
+
+    // Torso, Chest Control Module & Backpack
+    const astroTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.135, 0.27, 16), suitMat);
+    astroTorso.position.set(0, 0.17, 0);
+    const chestBox = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.10, 0.04), packMat);
+    chestBox.position.set(0, 0.19, 0.12);
+    const btnRed = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, 0.015), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+    btnRed.position.set(-0.035, 0.19, 0.142);
+    const btnCyan = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.025, 0.015), new THREE.MeshBasicMaterial({ color: 0x06b6d4 }));
+    btnCyan.position.set(0.035, 0.19, 0.142);
+    const astroPack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.12), packMat);
+    astroPack.position.set(0, 0.18, -0.12);
+
+    // Helmet, Comms Pods & Gold Reflective Visor
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.155, 20, 20), suitMat);
+    helmet.position.set(0, 0.40, 0.01);
+    const visor = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), goldVisorMat);
+    visor.scale.set(1.02, 0.84, 0.62);
+    visor.position.set(0, 0.40, 0.095);
+    [-0.15, 0.15].forEach(cx => {
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.03, 12), trimDarkMat);
+      pod.rotation.z = Math.PI / 2;
+      pod.position.set(cx, 0.40, 0.01);
+      astroGroup.add(pod);
+    });
+
+    // Sitting Legs with Knee Pads & Boots dangling over shelf edge
+    [-0.068, 0.068].forEach(lx => {
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.044, 0.19, 12), suitMat);
+      thigh.rotation.x = Math.PI / 2;
+      thigh.position.set(lx, 0.04, 0.10);
+      const knee = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 10), trimDarkMat);
+      knee.position.set(lx, 0.04, 0.19);
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.19, 12), suitMat);
+      shin.position.set(lx, -0.06, 0.19);
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.055, 0.12), trimDarkMat);
+      boot.position.set(lx, -0.15, 0.21);
+      astroGroup.add(thigh, knee, shin, boot);
+    });
+
+    // Articulated Arms & Gloves
+    [-0.15, 0.15].forEach((ax, idx) => {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.034, 0.20, 10), suitMat);
+      arm.position.set(ax, 0.16, 0.07);
+      arm.rotation.x = -0.7;
+      arm.rotation.z = idx === 0 ? 0.22 : -0.22;
+      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 10), trimDarkMat);
+      glove.position.set(ax * 0.92, 0.08, 0.14);
+      astroGroup.add(arm, glove);
+    });
+
+    astroGroup.add(astroTorso, chestBox, btnRed, btnCyan, astroPack, helmet, visor);
+    this.roomGroup.add(astroGroup);
+
+    // 4. Glowing World Map Globe Lamp on Right of Shelf (x=8.85)
+    const globeStandMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.28, metalness: 0.85 });
+    const moonBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.06, 18), globeStandMat);
+    moonBase.position.set(8.85, 6.15, -4.42);
+
+    const globeArc = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.015, 10, 24, Math.PI), globeStandMat);
+    globeArc.rotation.z = -Math.PI / 2 + 0.35;
+    globeArc.position.set(8.85, 6.46, -4.42);
+
+    const worldTex = this.createWorldMapLampTexture();
+    const moonLamp = new THREE.Mesh(
+      new THREE.SphereGeometry(0.27, 28, 28),
+      new THREE.MeshStandardMaterial({
+        map: worldTex,
+        emissiveMap: worldTex,
+        emissive: 0xf5d0fe,
+        emissiveIntensity: 1.85,
+        roughness: 0.35
+      })
+    );
+    moonLamp.position.set(8.85, 6.46, -4.42);
+    moonLamp.rotation.y = -0.6;
+    moonLamp.rotation.z = 0.22;
+
+    // Bright outer light-violet/pink glow halo around the globe
+    const globeHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(0.33, 24, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0xe9d5ff,
+        transparent: true,
+        opacity: 0.22,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    globeHalo.position.set(8.85, 6.46, -4.42);
+    this.roomGroup.add(moonBase, globeArc, moonLamp, globeHalo);
+
+    // 5. "Design / Build / Innovate" Neon Wall Sign Below Shelf (x=6.15, y=4.15)
+    const quoteCanvas = document.createElement("canvas");
+    quoteCanvas.width = 768;
+    quoteCanvas.height = 512;
+    const qctx = quoteCanvas.getContext("2d");
+    qctx.clearRect(0, 0, 768, 512);
+
+    qctx.font = "italic 900 84px 'Outfit', sans-serif";
+    qctx.textAlign = "left";
+    // Crisp, sharp white text (no heavy blur)
+    qctx.shadowColor = "rgba(0, 0, 0, 0.5)";
+    qctx.shadowBlur = 4;
+    qctx.fillStyle = "#ffffff";
+    qctx.fillText("Design", 70, 125);
+    qctx.fillText("Build", 70, 225);
+    qctx.fillText("Innovate", 70, 325);
+
+    qctx.strokeStyle = "#ffffff";
+    qctx.lineWidth = 9;
+    qctx.lineCap = "round";
+    qctx.beginPath();
+    qctx.moveTo(72, 375);
+    qctx.quadraticCurveTo(260, 348, 455, 368);
+    qctx.stroke();
+
+    const quoteTex = new THREE.CanvasTexture(quoteCanvas);
+    const quoteMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.2, 2.8),
+      new THREE.MeshBasicMaterial({ map: quoteTex, transparent: true })
+    );
+    quoteMesh.position.set(8.65, 3.85, -4.90);
+    this.roomGroup.add(quoteMesh);
+
+    // 6. Tall Potted Plant in Clean White Cylinder Pot on Floor (x=7.45, z=-2.45)
+    const whitePot = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.36, 0.92, 24),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.08 })
+    );
+    whitePot.position.set(7.45, 0.46, -2.45);
+    whitePot.castShadow = true;
+    whitePot.receiveShadow = true;
+    this.roomGroup.add(whitePot);
+
+    const floorSoil = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.39, 0.39, 0.04, 18),
+      new THREE.MeshStandardMaterial({ color: 0x1f140e, roughness: 0.95 })
+    );
+    floorSoil.position.set(7.45, 0.91, -2.45);
+    this.roomGroup.add(floorSoil);
+
+    const leafTex = this.createBotanicalLeafTexture();
+    const floorLeafMat = new THREE.MeshStandardMaterial({
+      map: leafTex,
+      alphaTest: 0.35,
+      side: THREE.DoubleSide,
+      roughness: 0.38,
+      metalness: 0.04
+    });
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.55 });
+
+    // 14 natural arched stems & veined tropical leaves (inner upright + outer drooping)
+    for (let i = 0; i < 14; i++) {
+      const ang = (i / 14) * Math.PI * 2 + (i % 2) * 0.18;
+      const isInner = i % 3 === 0;
+      const stemH = isInner ? 1.15 + (i % 2) * 0.25 : 0.72 + (i % 3) * 0.22;
+      const lGroup = new THREE.Group();
+      lGroup.position.set(7.45, 0.90, -2.45);
+      lGroup.rotation.y = ang;
+
+      // Curved stem
+      const stemTilt = isInner ? 0.14 : 0.34;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.022, stemH, 8), stemMat);
+      stem.position.set(Math.sin(stemTilt) * (stemH * 0.45), Math.cos(stemTilt) * (stemH * 0.45), 0);
+      stem.rotation.z = -stemTilt;
+      lGroup.add(stem);
+
+      // Arched 3D Leaf Blade (curved vertices along length)
+      const leafW = isInner ? 0.34 : 0.40;
+      const leafH = isInner ? 0.76 : 0.88;
+      const leafGeo = new THREE.PlaneGeometry(leafW, leafH, 4, 10);
+      const posAttr = leafGeo.attributes.position;
+      for (let v = 0; v < posAttr.count; v++) {
+        const lx = posAttr.getX(v);
+        const ly = posAttr.getY(v); // -leafH/2 to +leafH/2
+        const t = (ly + leafH / 2) / leafH; // 0 at stem base -> 1 at leaf tip
+        // Arch outward & droop gracefully near tip + subtle V-fold across width
+        const archZ = Math.pow(t, 1.7) * 0.24 - Math.abs(lx) * 0.16;
+        posAttr.setZ(v, archZ);
+      }
+      leafGeo.computeVertexNormals();
+
+      const blade = new THREE.Mesh(leafGeo, floorLeafMat);
+      blade.position.set(Math.sin(stemTilt) * stemH, Math.cos(stemTilt) * stemH + leafH * 0.34, 0);
+      blade.rotation.y = Math.PI / 2;
+      blade.rotation.x = isInner ? 0.28 : 0.56;
+      blade.castShadow = true;
+      lGroup.add(blade);
+
+      this.roomGroup.add(lGroup);
+    }
+  }
+
+  createBotanicalLeafTexture() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 512;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, 256, 512);
+
+    // Pointed tropical leaf silhouette
+    ctx.beginPath();
+    ctx.moveTo(128, 498);
+    ctx.bezierCurveTo(32, 410, 14, 210, 128, 18);
+    ctx.bezierCurveTo(242, 210, 224, 410, 128, 498);
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(0, 18, 256, 498);
+    grad.addColorStop(0, "#4ade80");
+    grad.addColorStop(0.35, "#22c55e");
+    grad.addColorStop(0.75, "#15803d");
+    grad.addColorStop(1, "#065f46");
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Sunlit variegated highlight patch on left lobe
+    ctx.fillStyle = "rgba(163, 230, 53, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(98, 220, 34, 110, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Central midrib vein
+    ctx.strokeStyle = "#bef264";
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(128, 492);
+    ctx.lineTo(128, 36);
+    ctx.stroke();
+
+    // Lateral feather veins
+    ctx.strokeStyle = "rgba(190, 242, 100, 0.58)";
+    ctx.lineWidth = 2.2;
+    for (let y = 90; y <= 430; y += 36) {
+      const span = Math.sin(((y - 20) / 470) * Math.PI) * 86;
+      ctx.beginPath();
+      ctx.moveTo(128, y);
+      ctx.quadraticCurveTo(128 - span * 0.5, y - 14, 128 - span, y - 26);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(128, y);
+      ctx.quadraticCurveTo(128 + span * 0.5, y - 14, 128 + span, y - 26);
+      ctx.stroke();
+    }
+
+    return new THREE.CanvasTexture(canvas);
+  }
+
+  createWorldMapLampTexture() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+
+    // Bright Light-Pink / Light-Violet Glowing Oceans
+    const ocean = ctx.createLinearGradient(0, 0, 0, 256);
+    ocean.addColorStop(0, "#fdf4ff");
+    ocean.addColorStop(0.5, "#f5d0fe");
+    ocean.addColorStop(1, "#ddd6fe");
+    ctx.fillStyle = ocean;
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Subtle latitude & longitude grid
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+    ctx.lineWidth = 1;
+    for (let x = 0; x < 512; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+    for (let y = 0; y < 256; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
+
+    // Distinct Deep-Violet Continents so the World Map stands out clearly
+    ctx.fillStyle = "#6b21a8";
+    const blobs = [
+      // North America
+      [[75, 62], [135, 50], [160, 88], [130, 122], [95, 112]],
+      // South America
+      [[135, 132], [170, 146], [162, 198], [140, 212], [126, 165]],
+      // Europe
+      [[238, 52], [290, 48], [302, 82], [250, 90]],
+      // Africa
+      [[244, 98], [302, 98], [312, 148], [282, 192], [256, 152]],
+      // Asia
+      [[305, 42], [415, 48], [435, 98], [385, 128], [322, 116]],
+      // Australia
+      [[400, 158], [448, 162], [444, 196], [398, 190]],
+      // Greenland
+      [[165, 22], [206, 20], [198, 46], [168, 44]]
+    ];
+    blobs.forEach(pts => {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    return new THREE.CanvasTexture(canvas);
+  }
+
+  triggerDrinkCoffee() {
+    if (this.isReaching || !this.coffeeMugGroup) return;
+    this.isReaching = true;
+
+    const tl = gsap.timeline();
+
+    // 1. Reach right hand over to the coffee mug
+    tl.to(this.chairSwivelGroup.rotation, { y: -0.14, duration: 0.4, ease: "power2.out" });
+    tl.to(this.headGroup.rotation, { y: -0.16, x: 0.08, duration: 0.4, ease: "power2.out" }, "<");
+    tl.to(this.rightShoulderGroup.rotation, { x: 0.08, y: -0.24, z: 0.06, duration: 0.45, ease: "power2.out" }, "<");
+    tl.to(this.rightElbowGroup.rotation, { x: 0.12, y: -0.08, duration: 0.45, ease: "power2.out" }, "<");
+
+    // 2. Lift mug & right hand up to mouth for a sip
+    tl.to(this.rightShoulderGroup.rotation, { x: 0.45, y: 0.25, z: -0.18, duration: 0.6, ease: "power2.inOut" });
+    tl.to(this.rightElbowGroup.rotation, { x: 0.62, y: 0.32, duration: 0.6, ease: "power2.inOut" }, "<");
+    tl.to(this.coffeeMugGroup.position, { x: 0.22, y: 3.68, z: -0.96, duration: 0.6, ease: "power2.inOut" }, "<");
+    tl.to(this.coffeeMugGroup.rotation, { x: 0.42, duration: 0.6, ease: "power2.inOut" }, "<");
+    tl.to(this.headGroup.rotation, { x: 0.16, y: -0.06, duration: 0.5, ease: "power2.out" }, "<0.1");
+
+    // 3. Hold sip briefly, then place mug back down on desk
+    tl.to(this.coffeeMugGroup.position, {
+      x: this.coffeeMugBasePos.x,
+      y: this.coffeeMugBasePos.y,
+      z: this.coffeeMugBasePos.z,
+      duration: 0.6,
+      ease: "power2.inOut",
+      delay: 0.75
+    });
+    tl.to(this.coffeeMugGroup.rotation, { x: 0, duration: 0.5, ease: "power2.inOut" }, "<");
+    tl.to(this.rightShoulderGroup.rotation, { x: 0.08, y: -0.24, z: 0.06, duration: 0.55, ease: "power2.inOut" }, "<");
+    tl.to(this.rightElbowGroup.rotation, { x: 0.12, y: -0.08, duration: 0.55, ease: "power2.inOut" }, "<");
+
+    // 4. Return right hand smoothly back to mouse
+    tl.to(this.rightShoulderGroup.rotation, { x: 0, y: 0, z: 0, duration: 0.5, ease: "power2.out" });
+    tl.to(this.rightElbowGroup.rotation, { x: 0, y: 0, z: 0, duration: 0.5, ease: "power2.out" }, "<");
+    tl.to(this.chairSwivelGroup.rotation, { y: 0, duration: 0.5, ease: "power2.out" }, "<");
+    tl.to(this.headGroup.rotation, { x: 0, y: 0, duration: 0.45, ease: "power2.out" }, "<");
+
+    tl.add(() => {
+      this.isReaching = false;
+    });
 
     // Headphone Stand (desk, between keyboard and PC)
     const standBaseGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.04, 16);
@@ -3838,6 +4481,17 @@ class Battlestation3DScene {
           }
         }
       });
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // 15C. OCCASIONAL COFFEE SIP (every ~22 seconds when idle)
+    // ──────────────────────────────────────────────────────────────────────────
+    if (!this.isReaching) {
+      this.coffeeTimer = (this.coffeeTimer || 0) + delta;
+      if (this.coffeeTimer >= 22.0) {
+        this.coffeeTimer = 0;
+        this.triggerDrinkCoffee();
+      }
     }
 
     // ──────────────────────────────────────────────────────────────────────────
